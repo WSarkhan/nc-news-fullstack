@@ -36,44 +36,46 @@ exports.fetchArticleById = (article_id) => {
     });
 };
 
-exports.fetchArticles = (topic, sort_by = "created_at", order = "DESC") => {
-  return fetchTopics()
-    .then((topics) => {
-      const whitelistedTopics = topics.map((topic) => topic.slug);
-      if (topic && !whitelistedTopics.includes(topic)) {
-        return Promise.reject({
-          status: 404,
-          msg: `Articles with topic ${topic} not found`,
-        });
-      } else {
-        let query = `
-          SELECT articles.article_id, articles.title, articles.topic, articles.author, 
-                 articles.created_at, articles.votes, articles.article_img_url,
-                 COUNT(comments.article_id)::INT AS comment_count
-          FROM articles
-          LEFT JOIN comments ON articles.article_id = comments.article_id
-        `;
-        const params = [];
-        if (topic) {
-          query += ` WHERE articles.topic = $1`;
-          params.push(topic);
-        }
+// Column names and sort directions can't be sent as query parameters, so only
+// values from these lists are ever put into the SQL.
+const sortColumns = {
+  article_id: "articles.article_id",
+  title: "articles.title",
+  topic: "articles.topic",
+  author: "articles.author",
+  created_at: "articles.created_at",
+  votes: "articles.votes",
+  comment_count: "comment_count",
+};
+const sortOrders = { asc: "ASC", desc: "DESC" };
 
-        query += `
-          GROUP BY articles.article_id
-          ORDER BY ${sort_by} ${order};
-        `;
+const pick = (options, value) =>
+  Object.hasOwn(options, value) && typeof value === "string" ? options[value] : undefined;
 
-        return db.query(query, params)
-          .then(({ rows }) => {
-            if (rows.length === 0) {
-              return [];
-            } else {
-              return rows;
-            }
-          });
-      }
-    });
+exports.fetchArticles = async (topic, sort_by = "created_at", order = "desc") => {
+  const column = pick(sortColumns, sort_by);
+  const direction = pick(sortOrders, String(order).toLowerCase());
+  if (!column || !direction) throw { status: 400, msg: "Bad request" };
+
+  if (topic) {
+    const topics = await fetchTopics();
+    if (!topics.some(({ slug }) => slug === topic)) {
+      throw { status: 404, msg: `Articles with topic ${topic} not found` };
+    }
+  }
+
+  const { rows } = await db.query(
+    `SELECT articles.article_id, articles.title, articles.topic, articles.author,
+            articles.created_at, articles.votes, articles.article_img_url,
+            COUNT(comments.article_id)::INT AS comment_count
+     FROM articles
+     LEFT JOIN comments ON articles.article_id = comments.article_id
+     ${topic ? "WHERE articles.topic = $1" : ""}
+     GROUP BY articles.article_id
+     ORDER BY ${column} ${direction}, articles.article_id;`,
+    topic ? [topic] : []
+  );
+  return rows;
 };
 
 exports.changeArticle = (inc_votes, article_id) => {

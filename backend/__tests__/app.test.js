@@ -150,6 +150,54 @@ describe("app", () => {
       });
     });
 
+    describe("GET /api/articles sorting", () => {
+      test.each(["created_at", "votes", "comment_count", "title", "author", "topic", "article_id"])(
+        "Status 200: accepts sort_by=%s",
+        (column) => {
+          return request(app)
+            .get(`/api/articles?sort_by=${column}&order=asc`)
+            .expect(200)
+            .then(({ body }) => {
+              expect(body.articles).toHaveLength(testData.articleData.length);
+            });
+        }
+      );
+      test("Status 200: sorts by votes, highest first by default", () => {
+        return request(app)
+          .get("/api/articles?sort_by=votes")
+          .expect(200)
+          .then(({ body }) => {
+            expect(body.articles).toBeSorted({ key: "votes", descending: true });
+          });
+      });
+      test.each([
+        ["an unknown column", { sort_by: "not_a_column" }],
+        ["an unknown order", { order: "sideways" }],
+        ["a repeated sort_by", { sort_by: ["votes", "title"] }],
+        ["a repeated order", { order: ["asc", "desc"] }],
+        ["a subquery in sort_by", { sort_by: "(SELECT pg_sleep(0))" }],
+        ["a column that is only on Object.prototype", { sort_by: "constructor" }],
+      ])("Status 400: rejects %s", (_, query) => {
+        return request(app)
+          .get("/api/articles")
+          .query(query)
+          .expect(400)
+          .then(({ body }) => {
+            expect(body.msg).toBe("Bad request");
+          });
+      });
+      test.each(["sort_by", "order"])("Status 400: does not run SQL sent in %s", (param) => {
+        const start = param === "order" ? "ASC" : "votes";
+        return request(app)
+          .get("/api/articles")
+          .query({ [param]: `${start}; DELETE FROM comments; --` })
+          .expect(400)
+          .then(() => db.query("SELECT COUNT(*)::INT AS count FROM comments"))
+          .then(({ rows }) => {
+            expect(rows[0].count).toBe(testData.commentData.length);
+          });
+      });
+    });
     describe("GET /api/articles/:article_id", () => {
       test("Status 200: Should respond with an article object using the id and now with a comment count", () => {
         return request(app)
