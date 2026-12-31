@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { Comments } from "../components/Comments";
-import { Message } from "../components/Message";
-import { VoteButtons } from "../components/VoteButtons";
-import { fetchArticle, getErrorMessage } from "../utils/api";
-import { capitalise, formatDate } from "../utils/format";
-import { usePageTitle } from "../utils/usePageTitle";
+import { useParams } from "react-router-dom";
+import { Skeleton } from "@/components/atoms/ui/skeleton";
+import { Message } from "@/components/molecules/Message";
+import { ArticleView } from "@/components/organisms/ArticleView";
+import { CommentSection } from "@/components/organisms/CommentSection";
+import { usePageTitle } from "@/hooks/usePageTitle";
+import { fetchArticle, getErrorMessage } from "@/utils/api";
 
-export const ArticlePage = () => {
-  const { articleId } = useParams();
+function LoadedArticle({ articleId }) {
   const [article, setArticle] = useState(null);
   const [error, setError] = useState(null);
   usePageTitle(article?.title);
@@ -20,22 +19,25 @@ export const ArticlePage = () => {
   }, [articleId]);
 
   if (error) return <Message title="We couldn't load this article">{error}</Message>;
-  if (!article) return <p className="status">Loading article…</p>;
+  if (!article) {
+    return (
+      <div role="status" aria-label="Loading article" className="mx-auto max-w-2xl space-y-6">
+        <Skeleton className="h-24" />
+        <Skeleton className="aspect-video" />
+      </div>
+    );
+  }
 
   return (
-    <article className="article" data-topic={article.topic}>
-      <Link to={`/${article.topic}`} className="topic-label">
-        {capitalise(article.topic)}
-      </Link>
-      <h1>{article.title}</h1>
-      <p className="meta">
-        <span>{article.author}</span>
-        <span>{formatDate(article.created_at)}</span>
-      </p>
-      <img src={article.article_img_url} alt="" />
-      <p className="article-body">{article.body}</p>
-      <VoteButtons articleId={articleId} votes={article.votes} />
-      <Comments articleId={articleId} />
-    </article>
+    <div data-topic={article.topic} className="mx-auto max-w-2xl space-y-8">
+      <ArticleView article={article} />
+      <CommentSection articleId={articleId} />
+    </div>
   );
-};
+}
+
+// The key starts each article fresh, so votes and errors never carry over to the next one.
+export function ArticlePage() {
+  const { articleId } = useParams();
+  return <LoadedArticle key={articleId} articleId={articleId} />;
+}

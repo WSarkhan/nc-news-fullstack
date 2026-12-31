@@ -1,9 +1,11 @@
 import { useEffect } from "react";
 import { Route, Routes, useLocation, useNavigationType } from "react-router-dom";
-import { Header } from "./components/Header";
-import { UserContext } from "./context/UserContext";
-import { ArticlePage } from "./pages/ArticlePage";
-import { HomePage } from "./pages/HomePage";
+import { Container } from "@/components/atoms/Container";
+import { Header } from "@/components/organisms/Header";
+import { Message } from "@/components/molecules/Message";
+import { UserContext } from "@/context/UserContext";
+import { ArticlePage } from "@/pages/ArticlePage";
+import { HomePage } from "@/pages/HomePage";
 
 const loggedInUser = {
   username: "tickle122",
@@ -24,13 +26,17 @@ function App() {
   return (
     <UserContext.Provider value={loggedInUser}>
       <Header />
-      <main className="page">
+      <Container as="main" className="pt-8 pb-20">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/:topic" element={<HomePage />} />
           <Route path="/articles/:articleId" element={<ArticlePage />} />
+          <Route
+            path="*"
+            element={<Message title="Page not found">There&apos;s nothing at this address.</Message>}
+          />
         </Routes>
-      </main>
+      </Container>
     </UserContext.Provider>
   );
 }

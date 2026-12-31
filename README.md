@@ -3,7 +3,13 @@
 A news site where you can browse articles by topic, sort them, vote, and post or delete comments.
 
 - `backend/`: REST API built with Node.js, Express and PostgreSQL, developed test-first with Jest and Supertest
-- `frontend/`: React app built with Vite and plain CSS, for phones and desktops
+- `frontend/`: React app built with Vite, Tailwind CSS and shadcn/ui, tested with Vitest and Testing Library
+
+The frontend components follow atomic design:
+
+- `atoms/`: the smallest pieces, such as labels and images. `atoms/ui/` holds the shadcn/ui components.
+- `molecules/`: atoms put together for one job, such as an article card
+- `organisms/`: whole sections, such as the header or the comments
 
 This repo combines two earlier projects, BE-NC-News and FE-NC-News, with their full commit history.
 
@@ -53,12 +59,12 @@ You need Node.js and a running PostgreSQL server that your user can create datab
 | Command | What it does |
 | :-- | :-- |
 | `npm run dev` | Starts the API and the site |
-| `npm test` | Runs the backend tests (needs PostgreSQL) |
+| `npm test` | Runs the backend tests (needs PostgreSQL), then the frontend tests |
 | `npm run build` | Builds the frontend |
 | `npm run lint` | Lints the frontend |
 | `npm run seed` | Resets the development database to the sample data |
 
-The backend tests also run before each commit.
+All the tests also run before each commit.
 
 ## API
 
