@@ -1,0 +1,91 @@
+# NC News
+
+A news site where you can browse articles by topic, sort them, vote, and post or delete comments.
+
+- `backend/`: REST API built with Node.js, Express and PostgreSQL, developed test-first with Jest and Supertest
+- `frontend/`: React app built with Vite, Material UI and Axios, designed mobile-first
+
+This repo combines two earlier projects, BE-NC-News and FE-NC-News, with their full commit history.
+
+## Run it locally
+
+You need Node.js and a running PostgreSQL server that your user can create databases on.
+
+1. Install everything, from the top folder:
+
+   ```bash
+   npm run install:all
+   ```
+
+2. Create `backend/.env.development`:
+
+   ```
+   PGDATABASE=nc_news
+   PGHOST=/var/run/postgresql
+   ```
+
+   and `backend/.env.test`:
+
+   ```
+   PGDATABASE=nc_news_test
+   PGHOST=/var/run/postgresql
+   ```
+
+   `PGHOST` is for Linux and WSL. It connects as your Linux user, with no password. On other systems, leave it out and set `PGUSER` and `PGPASSWORD` if your server needs them.
+
+3. Create and fill the databases. `setup-dbs` deletes any existing `nc_news` and `nc_news_test` databases first.
+
+   ```bash
+   npm run setup-dbs
+   npm run seed
+   ```
+
+4. Start both apps:
+
+   ```bash
+   npm run dev
+   ```
+
+   The site runs at http://localhost:5173 and the API at http://localhost:9090/api.
+
+## Commands
+
+| Command | What it does |
+| :-- | :-- |
+| `npm run dev` | Starts the API and the site |
+| `npm test` | Runs the backend tests (needs PostgreSQL) |
+| `npm run build` | Builds the frontend |
+| `npm run lint` | Lints the frontend |
+| `npm run seed` | Resets the development database to the sample data |
+
+The backend tests also run before each commit.
+
+## API
+
+| Endpoint | Description |
+| :-- | :-- |
+| `GET /api` | Describes every endpoint |
+| `GET /api/topics` | All topics |
+| `GET /api/users` | All users |
+| `GET /api/articles` | All articles, with `topic`, `sort_by` and `order` queries |
+| `GET /api/articles/:article_id` | One article |
+| `PATCH /api/articles/:article_id` | Changes an article's votes |
+| `GET /api/articles/:article_id/comments` | An article's comments, newest first |
+| `POST /api/articles/:article_id/comments` | Adds a comment |
+| `DELETE /api/comments/:comment_id` | Deletes a comment |
+
+## Deploy
+
+Each folder deploys as its own project, for example on Vercel with the root directory set to `backend` or `frontend`.
+
+| Project | Setting | Value |
+| :-- | :-- | :-- |
+| Backend | `NODE_ENV` | `production` |
+| Backend | `DATABASE_URL` | PostgreSQL connection string |
+| Frontend | `VITE_API_URL` | The backend's address, ending in `/api` |
+
+To fill the production database, put `DATABASE_URL` in `backend/.env.production` and run `npm run seed-prod --prefix backend`. This deletes and recreates every table.
+
+## Author
+
+Ward Sarkhan: [GitHub](https://github.com/WSarkhan), [LinkedIn](https://www.linkedin.com/in/wsarkhan/)
