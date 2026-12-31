@@ -7,17 +7,9 @@ const {
 } = require('./utils');
 
 const createAndFill = (db, { topicData, userData, articleData, commentData }) => {
+  // In the order that page loads use them, so the two never block each other.
   return db
-    .query(`DROP TABLE IF EXISTS comments;`)
-    .then(() => {
-      return db.query(`DROP TABLE IF EXISTS articles;`);
-    })
-    .then(() => {
-      return db.query(`DROP TABLE IF EXISTS users;`);
-    })
-    .then(() => {
-      return db.query(`DROP TABLE IF EXISTS topics;`);
-    })
+    .query(`DROP TABLE IF EXISTS articles, comments, users, topics;`)
     .then(() => {
       return db.query(`
       CREATE TABLE topics (

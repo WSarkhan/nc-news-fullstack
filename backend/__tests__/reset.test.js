@@ -68,3 +68,27 @@ test("losing the database connection halfway fails the seed, not the whole serve
   }
   expect(await count("articles")).toBe(testData.articleData.length);
 });
+
+test("a page that is loading when a reset starts still gets its data", async () => {
+  const visitor = await db.connect();
+  let seeding;
+  try {
+    // Page loads use articles first, then comments.
+    await visitor.query("BEGIN");
+    await visitor.query("SELECT 1 FROM articles");
+    seeding = seed(testData);
+    let isWaiting = false;
+    while (!isWaiting) {
+      const { rowCount } = await db.query(
+        "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+      );
+      isWaiting = rowCount > 0;
+    }
+    const { rowCount } = await visitor.query("SELECT 1 FROM comments");
+    expect(rowCount).toBe(testData.commentData.length);
+  } finally {
+    await visitor.query("ROLLBACK");
+    visitor.release();
+    await seeding;
+  }
+});
