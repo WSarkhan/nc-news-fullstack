@@ -18,7 +18,7 @@ export function Header() {
   }, []);
 
   return (
-    <header className="border-b-4 border-topic transition-colors" data-topic={pathname.slice(1)}>
+    <header className="border-b-4 border-topic transition-colors" data-topic={pathname.split("/")[1]}>
       <Container className="flex flex-wrap items-center gap-x-10 pt-3">
         <Wordmark />
         <TopicNav

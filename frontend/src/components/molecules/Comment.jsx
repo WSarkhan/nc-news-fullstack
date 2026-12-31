@@ -12,6 +12,7 @@ export function Comment({ comment, isOwn, onDeleted }) {
   const [hasError, setHasError] = useState(false);
 
   const handleDelete = () => {
+    if (isDeleting) return;
     setIsDeleting(true);
     setHasError(false);
     deleteComment(comment.comment_id)
@@ -37,7 +38,7 @@ export function Comment({ comment, isOwn, onDeleted }) {
             variant="ghost"
             size="sm"
             className="-ml-2.5 text-destructive hover:text-destructive"
-            disabled={isDeleting}
+            aria-disabled={isDeleting}
             onClick={handleDelete}
           >
             <Trash2 />

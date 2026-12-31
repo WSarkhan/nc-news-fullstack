@@ -1,11 +1,12 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import { Container } from "@/components/atoms/Container";
+import { SkipLink } from "@/components/atoms/SkipLink";
 import { Header } from "@/components/organisms/Header";
-import { Message } from "@/components/molecules/Message";
 import { UserContext } from "@/context/UserContext";
 import { ArticlePage } from "@/pages/ArticlePage";
 import { HomePage } from "@/pages/HomePage";
+import { NotFoundPage } from "@/pages/NotFoundPage";
 
 const loggedInUser = {
   username: "tickle122",
@@ -17,24 +18,25 @@ const loggedInUser = {
 function App() {
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
+  const mainRef = useRef(null);
 
-  // Start new pages at the top, but leave the browser's back button alone.
+  // Start new pages at the top, and tell screen readers that the page has changed.
   useEffect(() => {
-    if (navigationType === "PUSH") window.scrollTo(0, 0);
+    if (navigationType !== "PUSH") return;
+    window.scrollTo(0, 0);
+    mainRef.current.focus({ preventScroll: true });
   }, [pathname, navigationType]);
 
   return (
     <UserContext.Provider value={loggedInUser}>
+      <SkipLink />
       <Header />
-      <Container as="main" className="pt-8 pb-20">
+      <Container as="main" id="main" ref={mainRef} tabIndex={-1} className="pt-8 pb-20 outline-none">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/:topic" element={<HomePage />} />
           <Route path="/articles/:articleId" element={<ArticlePage />} />
-          <Route
-            path="*"
-            element={<Message title="Page not found">There&apos;s nothing at this address.</Message>}
-          />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Container>
     </UserContext.Provider>

@@ -53,6 +53,21 @@ test("sorts from the menu and keeps the choice in the address", async () => {
   expect(requests.at(-1).path).toBe("/articles?sort_by=votes&order=DESC&topic=coding");
 });
 
+test.each([
+  ["Newest", "created_at", "DESC", "/?sort=votes"],
+  ["Oldest", "created_at", "ASC", "/"],
+  ["Most votes", "votes", "DESC", "/"],
+  ["Most comments", "comment_count", "DESC", "/"],
+])("%s asks for %s %s and shows as chosen", async (name, column, order, start) => {
+  const requests = startFakeApi();
+  const { user } = renderApp(start);
+  const menu = await screen.findByRole("combobox", { name: "Sort by" });
+  await user.click(menu);
+  await user.click(await screen.findByRole("option", { name }));
+  await waitFor(() => expect(menu).toHaveTextContent(name));
+  expect(requests.at(-1).path).toBe(`/articles?sort_by=${column}&order=${order}`);
+});
+
 test("ignores an unknown sort in the address", async () => {
   const requests = startFakeApi();
   renderApp("/?sort=constructor");
@@ -80,4 +95,77 @@ test("shows a page not found message for an unknown address", async () => {
   startFakeApi();
   renderApp("/some/unknown/page");
   expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+});
+
+const answer = (title) => ({
+  status: 200,
+  data: { articles: [{ article_id: 1, title, topic: "coding", author: "a", votes: 0, comment_count: 0, created_at: "2020-01-01" }] },
+});
+
+test("shows the latest sort even when an older answer arrives last", async () => {
+  const waiting = {};
+  startFakeApi({
+    "GET /articles": ({ url }) => new Promise((resolve) => (waiting[url.searchParams.get("sort_by")] = resolve)),
+  });
+  const { router } = renderApp();
+  await act(() => router.navigate("/?sort=votes"));
+  await act(async () => waiting.votes(answer("By votes")));
+  await act(async () => waiting.created_at(answer("By date")));
+  expect(screen.getByRole("link", { name: "By votes" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "By date" })).not.toBeInTheDocument();
+});
+
+test("marks the list as busy while a new sort loads", async () => {
+  startFakeApi({
+    "GET /articles": ({ url }) => (url.searchParams.get("sort_by") === "votes" ? new Promise(() => {}) : answer("By date")),
+  });
+  const { router } = renderApp();
+  const list = (await screen.findByRole("link", { name: "By date" })).closest("ul");
+  expect(list).toHaveAttribute("aria-busy", "false");
+  await act(() => router.navigate("/?sort=votes"));
+  expect(list).toHaveAttribute("aria-busy", "true");
+});
+
+test("keeps the sort menu after an error, and can try again", async () => {
+  let isDown = true;
+  startFakeApi({ "GET /articles": () => (isDown ? { status: 500, data: { msg: "Internal server error" } } : answer("Back again")) });
+  const { user } = renderApp("/coding");
+  await screen.findByRole("alert");
+  expect(screen.getByRole("combobox", { name: "Sort by" })).toBeInTheDocument();
+  isDown = false;
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByRole("link", { name: "Back again" })).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("starts new pages at the top, and returns to your place on Back", async () => {
+  startFakeApi();
+  const { router, user } = renderApp();
+  const link = await screen.findByRole("link", { name: "Stone Soup" });
+  window.scrollY = 900;
+  window.dispatchEvent(new Event("scroll"));
+  await user.click(link);
+  await screen.findByRole("heading", { level: 1, name: "Stone Soup" });
+  expect(window.scrollTo).toHaveBeenLastCalledWith(0, 0);
+  expect(screen.getByRole("main")).toHaveFocus();
+  window.scrollY = 0;
+  await act(() => router.navigate(-1));
+  await screen.findByRole("link", { name: "Stone Soup" });
+  expect(window.scrollTo).toHaveBeenLastCalledWith(0, 900);
+});
+
+test("updates the page title on a page that doesn't exist", async () => {
+  startFakeApi();
+  const { router } = renderApp("/coding");
+  await waitFor(() => expect(document.title).toBe("Coding | NC News"));
+  await act(() => router.navigate("/a/b/c"));
+  expect(document.title).toBe("Page not found | NC News");
+  expect(screen.getByRole("link", { name: "See all articles" })).toHaveAttribute("href", "/");
+});
+
+test.each(["/coding", "/coding/"])("colours the header for %s", async (path) => {
+  startFakeApi();
+  renderApp(path);
+  await screen.findByRole("link", { name: "Running a Node App" });
+  expect(screen.getByRole("banner")).toHaveAttribute("data-topic", "coding");
 });

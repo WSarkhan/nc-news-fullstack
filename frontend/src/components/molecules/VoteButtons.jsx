@@ -12,7 +12,9 @@ export function VoteButtons({ articleId, votes }) {
   const [isSaving, setIsSaving] = useState(false);
   const [hasError, setHasError] = useState(false);
 
+  // aria-disabled, unlike disabled, keeps keyboard focus on the button while saving.
   const vote = (next) => {
+    if (isSaving) return;
     const previous = myVote;
     setMyVote(next);
     setHasError(false);
@@ -33,7 +35,7 @@ export function VoteButtons({ articleId, votes }) {
           aria-label="Vote up"
           className={toggleStyles}
           pressed={myVote === 1}
-          disabled={isSaving}
+          aria-disabled={isSaving}
           onPressedChange={(pressed) => vote(pressed ? 1 : 0)}
         >
           <ArrowUp />
@@ -46,7 +48,7 @@ export function VoteButtons({ articleId, votes }) {
           aria-label="Vote down"
           className={toggleStyles}
           pressed={myVote === -1}
-          disabled={isSaving}
+          aria-disabled={isSaving}
           onPressedChange={(pressed) => vote(pressed ? -1 : 0)}
         >
           <ArrowDown />

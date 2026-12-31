@@ -1,46 +1,62 @@
-import { useContext, useEffect, useState } from "react";
-import { ErrorText } from "@/components/atoms/ErrorText";
+import { useCallback, useContext, useRef, useState } from "react";
 import { Skeleton } from "@/components/atoms/ui/skeleton";
 import { Comment } from "@/components/molecules/Comment";
 import { CommentForm } from "@/components/molecules/CommentForm";
+import { LoadError } from "@/components/molecules/LoadError";
 import { UserContext } from "@/context/UserContext";
-import { fetchComments, getErrorMessage } from "@/utils/api";
+import { useLoad } from "@/hooks/useLoad";
+import { fetchComments } from "@/utils/api";
 import { plural } from "@/utils/format";
+
+const getHeading = (comments) => {
+  if (!comments) return "Comments";
+  return comments.length ? plural(comments.length, "comment") : "No comments yet";
+};
 
 export function CommentSection({ articleId }) {
   const user = useContext(UserContext);
-  const [comments, setComments] = useState(null);
-  const [error, setError] = useState(null);
+  const headingRef = useRef(null);
+  const [announcement, setAnnouncement] = useState("");
+  const load = useCallback(() => fetchComments(articleId), [articleId]);
+  const { data: comments, error, retry, setData: setComments } = useLoad(load);
 
-  useEffect(() => {
-    fetchComments(articleId)
-      .then(setComments)
-      .catch((err) => setError(getErrorMessage(err)));
-  }, [articleId]);
+  const handlePosted = (comment) => {
+    setComments((current) => [comment, ...current]);
+    setAnnouncement(`Comment posted. ${plural(comments.length + 1, "comment")}.`);
+  };
 
-  const handlePosted = (comment) => setComments((current) => [comment, ...current]);
-  const handleDeleted = (id) =>
+  const handleDeleted = (id) => {
     setComments((current) => current.filter(({ comment_id }) => comment_id !== id));
-
-  if (error) return <ErrorText>{error}</ErrorText>;
-  if (!comments) return <Skeleton role="status" aria-label="Loading comments" className="h-40" />;
+    setAnnouncement(`Comment deleted. ${plural(comments.length - 1, "comment")}.`);
+    // The Delete button has gone, so give keyboard users somewhere sensible to be.
+    headingRef.current.focus();
+  };
 
   return (
     <section className="space-y-6 border-t pt-8">
-      <h2 className="text-2xl">
-        {comments.length ? plural(comments.length, "comment") : "No comments yet"}
+      <h2 ref={headingRef} tabIndex={-1} className="text-2xl outline-none">
+        {getHeading(comments)}
       </h2>
-      <CommentForm articleId={articleId} username={user.username} onPosted={handlePosted} />
-      <ul>
-        {comments.map((comment) => (
-          <Comment
-            key={comment.comment_id}
-            comment={comment}
-            isOwn={comment.author === user.username}
-            onDeleted={handleDeleted}
-          />
-        ))}
-      </ul>
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
+      {error && <LoadError error={error} onRetry={retry} />}
+      {!comments && !error && <Skeleton role="status" aria-label="Loading comments" className="h-40" />}
+      {comments && (
+        <>
+          <CommentForm articleId={articleId} username={user.username} onPosted={handlePosted} />
+          <ul>
+            {comments.map((comment) => (
+              <Comment
+                key={comment.comment_id}
+                comment={comment}
+                isOwn={comment.author === user.username}
+                onDeleted={handleDeleted}
+              />
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 }

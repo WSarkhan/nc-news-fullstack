@@ -13,7 +13,7 @@ export function ArticleCard({ article, lead = false }) {
     >
       <div
         className={cn(
-          "rounded-md ring-ring/60 ring-offset-4 group-has-focus-visible:ring-[3px]",
+          "rounded-md ring-ring ring-offset-4 group-has-focus-visible:ring-[3px]",
           lead && "md:grid md:grid-cols-[3fr_2fr] md:items-center md:gap-8"
         )}
       >

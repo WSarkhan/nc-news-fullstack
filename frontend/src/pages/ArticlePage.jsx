@@ -1,24 +1,23 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { useParams } from "react-router-dom";
 import { Skeleton } from "@/components/atoms/ui/skeleton";
+import { LoadError } from "@/components/molecules/LoadError";
 import { Message } from "@/components/molecules/Message";
 import { ArticleView } from "@/components/organisms/ArticleView";
 import { CommentSection } from "@/components/organisms/CommentSection";
+import { useLoad } from "@/hooks/useLoad";
 import { usePageTitle } from "@/hooks/usePageTitle";
-import { fetchArticle, getErrorMessage } from "@/utils/api";
+import { fetchArticle } from "@/utils/api";
 
 function LoadedArticle({ articleId }) {
-  const [article, setArticle] = useState(null);
-  const [error, setError] = useState(null);
+  const load = useCallback(() => fetchArticle(articleId), [articleId]);
+  const { data: article, error, retry } = useLoad(load);
   usePageTitle(article?.title);
 
-  useEffect(() => {
-    fetchArticle(articleId)
-      .then(setArticle)
-      .catch((err) => setError(getErrorMessage(err)));
-  }, [articleId]);
-
-  if (error) return <Message title="We couldn't load this article">{error}</Message>;
+  if (error?.status >= 400 && error.status < 500) {
+    return <Message title="Article not found">{error.message}</Message>;
+  }
+  if (error) return <LoadError error={error} onRetry={retry} />;
   if (!article) {
     return (
       <div role="status" aria-label="Loading article" className="mx-auto max-w-2xl space-y-6">

@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { startFakeApi } from "./fakeApi";
 import { renderApp } from "./renderApp";
@@ -12,6 +12,10 @@ test("shows the article", async () => {
   expect(await screen.findByRole("heading", { level: 1, name: "Running a Node App" })).toBeInTheDocument();
   expect(screen.getByText("Body of Running a Node App")).toBeInTheDocument();
   expect(document.title).toBe("Running a Node App | NC News");
+  const article = screen.getByRole("article");
+  expect(within(article).getByText("jessjelly")).toBeInTheDocument();
+  expect(within(article).getByRole("link", { name: "Coding" })).toHaveAttribute("href", "/coding");
+  expect(article.querySelector("img")).toHaveAttribute("src", "https://images.test/1.jpeg");
 });
 
 test("explains when the article doesn't exist", async () => {
@@ -46,10 +50,11 @@ test("votes up, switches to down, then undoes it", async () => {
 
   await user.click(up);
   expect(votes()).toBe("6");
-  await waitFor(() => expect(down).toBeEnabled());
+  expect(up).toHaveAttribute("aria-pressed", "true");
+  await waitFor(() => expect(down).toHaveAttribute("aria-disabled", "false"));
   await user.click(down);
   expect(votes()).toBe("4");
-  await waitFor(() => expect(down).toBeEnabled());
+  await waitFor(() => expect(down).toHaveAttribute("aria-disabled", "false"));
   await user.click(down);
   expect(votes()).toBe("5");
 
@@ -117,5 +122,60 @@ test("keeps the comment when deleting fails", async () => {
 test("invites the first comment when there are none", async () => {
   startFakeApi();
   renderApp("/articles/2");
+  expect(await screen.findByRole("heading", { name: "No comments yet" })).toBeInTheDocument();
+});
+
+test("keeps keyboard focus on the vote button, and ignores clicks while saving", async () => {
+  let finish;
+  const requests = startFakeApi({ "PATCH /articles/1": () => new Promise((resolve) => (finish = resolve)) });
+  const { user } = renderApp("/articles/1");
+  const up = await screen.findByRole("button", { name: "Vote up" });
+  await user.click(up);
+  await user.click(up);
+  expect(requests.filter(({ method }) => method === "PATCH")).toHaveLength(1);
+  await act(async () => finish({ status: 200, data: { article: {} } }));
+  expect(up).toHaveFocus();
+});
+
+test("returns focus to the comment box after posting, and says it worked", async () => {
+  let finish;
+  const requests = startFakeApi({ "POST /articles/1/comments": () => new Promise((resolve) => (finish = resolve)) });
+  const { user } = renderApp("/articles/1");
+  const box = await screen.findByLabelText("Add a comment as tickle122");
+  await user.type(box, "First");
+  await user.click(screen.getByRole("button", { name: "Post comment" }));
+  await user.click(screen.getByRole("button", { name: "Posting…" }));
+  expect(requests.filter(({ method }) => method === "POST")).toHaveLength(1);
+  await act(async () =>
+    finish({ status: 201, data: { comment: { comment_id: 50, author: "tickle122", body: "First", votes: 0, created_at: "2026-01-01" } } })
+  );
+  expect(box).toHaveFocus();
+  expect(screen.getByText(/^Comment posted/)).toHaveAttribute("role", "status");
+  await user.type(box, "Second");
+  expect(screen.getByRole("button", { name: "Post comment" })).toBeEnabled();
+});
+
+test("can delete again after a failure, then moves focus to the comments heading", async () => {
+  let isDown = true;
+  startFakeApi({ "DELETE /comments/10": () => (isDown ? failing() : { status: 204 }) });
+  const { user } = renderApp("/articles/1");
+  await user.click(await screen.findByRole("button", { name: "Delete" }));
+  await screen.findByRole("alert");
+  isDown = false;
+  await user.click(screen.getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(screen.queryByText("My own comment")).not.toBeInTheDocument());
+  expect(screen.getByRole("heading", { name: "1 comment" })).toHaveFocus();
+  expect(screen.getByText(/^Comment deleted/)).toHaveAttribute("role", "status");
+});
+
+test("explains when comments can't load, and can try again", async () => {
+  let isDown = true;
+  startFakeApi({ "GET /articles/2/comments": () => (isDown ? failing() : { status: 404, data: { msg: "none" } }) });
+  const { user } = renderApp("/articles/2");
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Comments" })).toBeInTheDocument();
+  expect(screen.queryByText("No comments yet")).not.toBeInTheDocument();
+  isDown = false;
+  await user.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByRole("heading", { name: "No comments yet" })).toBeInTheDocument();
 });

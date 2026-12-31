@@ -1,39 +1,28 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
+import { LoadError } from "@/components/molecules/LoadError";
 import { Message } from "@/components/molecules/Message";
 import { SortSelect } from "@/components/molecules/SortSelect";
 import { ArticleGrid } from "@/components/organisms/ArticleGrid";
 import { sortOptions } from "@/data/sortOptions";
+import { useLoad } from "@/hooks/useLoad";
 import { usePageTitle } from "@/hooks/usePageTitle";
-import { fetchArticles, getErrorMessage } from "@/utils/api";
+import { useScrollMemory } from "@/hooks/useScrollMemory";
+import { fetchArticles } from "@/utils/api";
 import { capitalise } from "@/utils/format";
 
 function TopicFeed({ topic }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [articles, setArticles] = useState(null);
-  const [error, setError] = useState(null);
-
   const requestedSort = searchParams.get("sort");
   const sort = Object.hasOwn(sortOptions, requestedSort) ? requestedSort : "newest";
   const heading = topic ? capitalise(topic) : "All articles";
+
+  const load = useCallback(() => fetchArticles(topic, sortOptions[sort]), [topic, sort]);
+  const { data: articles, error, isLoading, retry } = useLoad(load);
   usePageTitle(topic && heading);
+  useScrollMemory(Boolean(articles));
 
-  useEffect(() => {
-    // If the sort changes again before this answer arrives, ignore it.
-    let isCurrent = true;
-    fetchArticles(topic, sortOptions[sort])
-      .then((data) => {
-        if (!isCurrent) return;
-        setArticles(data);
-        setError(null);
-      })
-      .catch((err) => isCurrent && setError(getErrorMessage(err)));
-    return () => {
-      isCurrent = false;
-    };
-  }, [topic, sort]);
-
-  if (error) return <Message title="We couldn't load these articles">{error}</Message>;
+  if (error?.status === 404) return <Message title="Topic not found">{error.message}</Message>;
 
   return (
     <div className="space-y-6">
@@ -41,7 +30,11 @@ function TopicFeed({ topic }) {
         <h1 className="text-2xl">{heading}</h1>
         <SortSelect value={sort} onChange={(value) => setSearchParams({ sort: value }, { replace: true })} />
       </div>
-      <ArticleGrid articles={articles} />
+      {error ? (
+        <LoadError error={error} onRetry={retry} />
+      ) : (
+        <ArticleGrid articles={articles} isLoading={isLoading} />
+      )}
     </div>
   );
 }

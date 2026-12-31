@@ -11,4 +11,5 @@ Element.prototype.releasePointerCapture = vi.fn();
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.clearAllMocks();
 });
