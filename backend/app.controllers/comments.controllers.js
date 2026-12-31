@@ -24,7 +24,7 @@ exports.getCommentsByArticleId = (req, res, next) => {
 exports.postComment = (req, res, next) => {
   const { body, username } = req.body;
   const { article_id } = req.params;
-  if (typeof body !== "string" || typeof username !== "string") {
+  if (typeof body !== "string" || !body.trim() || typeof username !== "string") {
     next({ status: 400, msg: "Bad request" });
   } else {
     const articleQuery = findIfArticleExists(article_id);

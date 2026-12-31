@@ -26,9 +26,15 @@ exports.getArticles = (req, res, next) => {
     });
 };
 
+const maxVoteChange = 100;
+
 exports.patchArticle = (req, res, next) => {
   const { inc_votes } = req.body;
   const { article_id } = req.params;
+
+  if (!Number.isInteger(inc_votes) || Math.abs(inc_votes) > maxVoteChange) {
+    return next({ status: 400, msg: "Bad request" });
+  }
 
   changeArticle(inc_votes, article_id)
     .then((article) => {

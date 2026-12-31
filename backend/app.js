@@ -3,6 +3,7 @@ const express = require("express");
 const { getTopics } = require("./app.controllers/topics.controllers");
 const {
   handleCustomErrors,
+  handleExpressErrors,
   handlePsqlErrors,
   handleInternalServerErrors,
 } = require("./errors");
@@ -44,6 +45,7 @@ app.delete("/api/comments/:comment_id", deleteComment);
 app.get("/api/users", getUsers);
 
 app.use(handleCustomErrors);
+app.use(handleExpressErrors);
 app.use(handlePsqlErrors);
 app.use(handleInternalServerErrors);
 

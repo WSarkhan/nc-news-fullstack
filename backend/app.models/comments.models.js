@@ -1,4 +1,3 @@
-const format = require("pg-format");
 const db = require("../db/connection");
 
 exports.fetchCommentsByArticleId = (article_id) => {
@@ -16,16 +15,13 @@ exports.fetchCommentsByArticleId = (article_id) => {
 };
 
 exports.insertComment = (article_id, body, username) => {
-  const created_at = new Date(Date.now());
-  let votes = 0;
-  const comment = [body, votes, username, article_id, created_at];
-  const sqlQuery = format(
-    `INSERT INTO comments (body, votes, author, article_id, created_at) VALUES %L RETURNING *`,
-    [comment]
-  );
-  return db.query(sqlQuery).then(({ rows }) => {
-    return rows[0];
-  });
+  return db
+    .query("INSERT INTO comments (article_id, body, author) VALUES ($1, $2, $3) RETURNING *", [
+      article_id,
+      body,
+      username,
+    ])
+    .then(({ rows }) => rows[0]);
 };
 
 exports.removeComment = (comment_id) => {

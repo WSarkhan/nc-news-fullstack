@@ -50,11 +50,11 @@ const sortColumns = {
 const sortOrders = { asc: "ASC", desc: "DESC" };
 
 const pick = (options, value) =>
-  Object.hasOwn(options, value) && typeof value === "string" ? options[value] : undefined;
+  typeof value === "string" && Object.hasOwn(options, value) ? options[value] : undefined;
 
 exports.fetchArticles = async (topic, sort_by = "created_at", order = "desc") => {
   const column = pick(sortColumns, sort_by);
-  const direction = pick(sortOrders, String(order).toLowerCase());
+  const direction = pick(sortOrders, typeof order === "string" ? order.toLowerCase() : order);
   if (!column || !direction) throw { status: 400, msg: "Bad request" };
 
   if (topic) {

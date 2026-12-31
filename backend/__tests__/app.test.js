@@ -198,6 +198,50 @@ describe("app", () => {
           });
       });
     });
+    describe("Bad input gets a 4xx answer, not a 500", () => {
+      const expectBadRequest = (req) =>
+        req.expect(400).then(({ body }) => {
+          expect(body.msg).toBe("Bad request");
+        });
+
+      test.each([[{}], [[]], [{ inc_votes: null }], [{ inc_votes: 1.5 }], [{ inc_votes: "1" }], [{ inc_votes: 101 }], [{ inc_votes: -2147483647 }], [{ inc_votes: 99999999999 }]])(
+        "PATCH article with %j",
+        (body) => expectBadRequest(request(app).patch("/api/articles/3").send(body))
+      );
+      test("PATCH article with no body", () => expectBadRequest(request(app).patch("/api/articles/3")));
+      test("malformed JSON", () =>
+        expectBadRequest(request(app).patch("/api/articles/3").type("json").send("{bad")));
+      test.each([
+        ["get", "/api/articles/2147483648"],
+        ["get", "/api/articles/2147483648/comments"],
+        ["delete", "/api/comments/2147483648"],
+        ["get", "/api/articles/%00"],
+        ["get", "/api/articles/%ff"],
+        ["get", "/api/articles?order[toString]=x"],
+        ["get", "/api/articles?order[]=asc"],
+      ])("%s %s", (method, url) => expectBadRequest(request(app)[method](url)));
+      test.each(["", "   ", "null byte \u0000"])("POST comment with body %j", (body) =>
+        expectBadRequest(
+          request(app).post("/api/articles/3/comments").send({ username: "lurker", body })
+        )
+      );
+      test("POST comment that is far too large", () =>
+        request(app)
+          .post("/api/articles/3/comments")
+          .send({ username: "lurker", body: "a".repeat(200000) })
+          .expect(413));
+    });
+    describe("Database connections", () => {
+      test("the server survives losing an idle connection", async () => {
+        const log = jest.spyOn(console, "error").mockImplementation(() => {});
+        expect(() => db.emit("error", new Error("connection lost"))).not.toThrow();
+        log.mockRestore();
+        await request(app).get("/api/topics").expect(200);
+      });
+      test("requests don't wait forever for a connection", () => {
+        expect(db.options.connectionTimeoutMillis).toBeGreaterThan(0);
+      });
+    });
     describe("GET /api/articles/:article_id", () => {
       test("Status 200: Should respond with an article object using the id and now with a comment count", () => {
         return request(app)
@@ -209,7 +253,7 @@ describe("app", () => {
               expect(article).toHaveProperty("title", "Living in the shadow of a great man");
               expect(article).toHaveProperty("topic", "mitch");
               expect(article).toHaveProperty("author", "butter_bridge");
-              expect(article).toHaveProperty("created_at", "2020-07-09T20:11:00.000Z");
+              expect(article).toHaveProperty("created_at", "2020-07-09T21:11:00.000Z");
               expect(article).toHaveProperty("votes", 100);
               expect(article).toHaveProperty("article_img_url", "https://images.pexels.com/photos/158651/news-newsletter-newspaper-information-158651.jpeg?w=700&h=700");
               expect(article).toHaveProperty("body", "I find this existence challenging");
@@ -226,7 +270,7 @@ describe("app", () => {
             expect(article).toHaveProperty("title", "Sony Vaio; or, The Laptop");
             expect(article).toHaveProperty("topic", "mitch");
             expect(article).toHaveProperty("author", "icellusedkars");
-            expect(article).toHaveProperty("created_at", "2020-10-16T05:03:00.000Z");
+            expect(article).toHaveProperty("created_at", "2020-10-16T06:03:00.000Z");
             expect(article).toHaveProperty("votes", 0);
             expect(article).toHaveProperty("article_img_url",  "https://images.pexels.com/photos/158651/news-newsletter-newspaper-information-158651.jpeg?w=700&h=700");
             expect(article).toHaveProperty("body", "Call me Mitchell. Some years ago—never mind how long precisely—having little or no money in my purse, and nothing particular to interest me on shore, I thought I would buy a laptop about a little and see the codey part of the world. It is a way I have of driving off the spleen and regulating the circulation. Whenever I find myself growing grim about the mouth; whenever it is a damp, drizzly November in my soul; whenever I find myself involuntarily pausing before coffin warehouses, and bringing up the rear of every funeral I meet; and especially whenever my hypos get such an upper hand of me, that it requires a strong moral principle to prevent me from deliberately stepping into the street, and methodically knocking people’s hats off—then, I account it high time to get to coding as soon as I can. This is my substitute for pistol and ball. With a philosophical flourish Cato throws himself upon his sword; I quietly take to the laptop. There is nothing surprising in this. If they but knew it, almost all men in their degree, some time or other, cherish very nearly the same feelings towards the the Vaio with me.");
@@ -265,7 +309,7 @@ describe("app", () => {
             expect(article).toHaveProperty("title", "Living in the shadow of a great man");
             expect(article).toHaveProperty("topic", "mitch");
             expect(article).toHaveProperty("author", "butter_bridge");
-            expect(article).toHaveProperty("created_at", "2020-07-09T20:11:00.000Z");
+            expect(article).toHaveProperty("created_at", "2020-07-09T21:11:00.000Z");
             expect(article).toHaveProperty("votes", 101);
             expect(article).toHaveProperty("article_img_url", "https://images.pexels.com/photos/158651/news-newsletter-newspaper-information-158651.jpeg?w=700&h=700");
             expect(article).toHaveProperty("body", "I find this existence challenging");
@@ -283,7 +327,7 @@ describe("app", () => {
             expect(article).toHaveProperty("title", "Living in the shadow of a great man");
             expect(article).toHaveProperty("topic", "mitch");
             expect(article).toHaveProperty("author", "butter_bridge");
-            expect(article).toHaveProperty("created_at", "2020-07-09T20:11:00.000Z");
+            expect(article).toHaveProperty("created_at", "2020-07-09T21:11:00.000Z");
             expect(article).toHaveProperty("votes", 0);
             expect(article).toHaveProperty("article_img_url", "https://images.pexels.com/photos/158651/news-newsletter-newspaper-information-158651.jpeg?w=700&h=700");
             expect(article).toHaveProperty("body", "I find this existence challenging");

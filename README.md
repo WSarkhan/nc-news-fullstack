@@ -37,7 +37,7 @@ You need Node.js and a running PostgreSQL server that your user can create datab
    PGHOST=/var/run/postgresql
    ```
 
-   `PGHOST` is for Linux and WSL. It connects as your Linux user, with no password. On other systems, leave it out and set `PGUSER` and `PGPASSWORD` if your server needs them.
+   `PGHOST` is for Linux and WSL. It connects as your Linux user, with no password. On other systems, leave it out. If your server needs a login, set `PGUSER` and `PGPASSWORD` in your terminal, so that `setup-dbs` can use them too.
 
 3. Create and fill the databases. `setup-dbs` deletes any existing `nc_news` and `nc_news_test` databases first.
 
