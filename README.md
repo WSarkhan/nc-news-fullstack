@@ -11,7 +11,7 @@ The frontend components follow atomic design:
 - `molecules/`: atoms put together for one job, such as an article card
 - `organisms/`: whole sections, such as the header or the comments
 
-This repo combines two earlier projects, BE-NC-News and FE-NC-News, with their full commit history.
+It started as my two Northcoders bootcamp projects, which I later combined and rebuilt with the help of Claude Code.
 
 ## Run it locally
 
