@@ -3,36 +3,36 @@ import { expect, test, vi } from "vitest";
 import { startFakeApi } from "./fakeApi";
 import { renderApp } from "./renderApp";
 
-const chooseGrumpy = async (user) => {
-  const card = (await screen.findByText("Paul Grump")).closest("li");
-  await user.click(within(card).getByRole("button", { name: "Switch to grumpy19" }));
+const chooseBruno = async (user) => {
+  const card = (await screen.findByText("Bruno Growl")).closest("li");
+  await user.click(within(card).getByRole("button", { name: "Switch to brunobear" }));
 };
 
 test("switches user, and comments as them", async () => {
   startFakeApi();
   const { router, user } = renderApp("/users");
-  await chooseGrumpy(user);
-  expect(within(screen.getByRole("banner")).getByText("grumpy19")).toBeInTheDocument();
+  await chooseBruno(user);
+  expect(within(screen.getByRole("banner")).getByText("brunobear")).toBeInTheDocument();
   await act(() => router.navigate("/articles/1"));
-  expect(await screen.findByLabelText("Add a comment as grumpy19")).toBeInTheDocument();
+  expect(await screen.findByLabelText("Add a comment as brunobear")).toBeInTheDocument();
   const theirs = screen.getByText("Someone else's comment").closest("li");
   expect(within(theirs).getByRole("button", { name: "Delete" })).toBeInTheDocument();
 });
 
 test("remembers the chosen user", async () => {
-  localStorage.setItem("nc-news-user", "grumpy19");
+  localStorage.setItem("nc-news-user", "brunobear");
   startFakeApi();
   renderApp("/users");
-  await screen.findByText("Paul Grump");
-  expect(within(screen.getByRole("banner")).getByText("grumpy19")).toBeInTheDocument();
+  await screen.findByText("Bruno Growl");
+  expect(within(screen.getByRole("banner")).getByText("brunobear")).toBeInTheDocument();
 });
 
 test("goes back to the default if the remembered user no longer exists", async () => {
   localStorage.setItem("nc-news-user", "deleted-user");
   startFakeApi();
   renderApp("/users");
-  await screen.findByText("Paul Grump");
-  expect(within(screen.getByRole("banner")).getByText("tickle122")).toBeInTheDocument();
+  await screen.findByText("Bruno Growl");
+  expect(within(screen.getByRole("banner")).getByText("finnfox")).toBeInTheDocument();
 });
 
 test("works when the browser blocks storage", async () => {
@@ -42,8 +42,8 @@ test("works when the browser blocks storage", async () => {
   vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked, clear: () => {} });
   startFakeApi();
   const { user } = renderApp("/users");
-  await chooseGrumpy(user);
-  expect(within(screen.getByRole("banner")).getByText("grumpy19")).toBeInTheDocument();
+  await chooseBruno(user);
+  expect(within(screen.getByRole("banner")).getByText("brunobear")).toBeInTheDocument();
 });
 
 test("turns dark mode on and off, and remembers it", async () => {
@@ -75,7 +75,7 @@ test("publishes an article and opens it", async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe("/articles/50"));
   expect(await screen.findByRole("heading", { level: 1, name: "Fresh news" })).toBeInTheDocument();
   expect(requests.find(({ method }) => method === "POST").body).toEqual({
-    author: "tickle122",
+    author: "finnfox",
     title: "Fresh news",
     topic: "cooking",
     body: "It happened today.",

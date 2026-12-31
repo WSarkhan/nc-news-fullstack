@@ -4,7 +4,7 @@ import { fetchTopics, fetchUsers } from "@/utils/api";
 import { readSaved, save } from "@/utils/storage";
 
 const storageKey = "nc-news-user";
-const defaultUsername = "tickle122";
+const defaultUsername = "finnfox";
 
 export function SiteProvider({ children }) {
   const [topics, setTopics] = useState(null);

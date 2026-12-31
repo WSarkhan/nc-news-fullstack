@@ -6,7 +6,7 @@ export const article = (article_id, title, topic, votes, comment_count) => ({
   topic,
   votes,
   comment_count,
-  author: "jessjelly",
+  author: "julesjelly",
   body: `Body of ${title}`,
   preview: `Preview of ${title}`,
   created_at: "2020-11-07T06:03:00.000Z",
@@ -25,8 +25,8 @@ export const startFakeApi = (overrides = {}, extraArticles = []) => {
     ...extraArticles,
   ];
   let comments = [
-    { comment_id: 10, author: "tickle122", body: "My own comment", votes: 1, created_at: "2020-01-01T00:00:00.000Z" },
-    { comment_id: 11, author: "grumpy19", body: "Someone else's comment", votes: 4, created_at: "2020-01-02T00:00:00.000Z" },
+    { comment_id: 10, author: "finnfox", body: "My own comment", votes: 1, created_at: "2020-01-01T00:00:00.000Z" },
+    { comment_id: 11, author: "brunobear", body: "Someone else's comment", votes: 4, created_at: "2020-01-02T00:00:00.000Z" },
   ];
 
   const handle = (method, url, body) => {
@@ -36,7 +36,7 @@ export const startFakeApi = (overrides = {}, extraArticles = []) => {
 
     if (path === "/topics") return { status: 200, data: ["coding", "football", "cooking"].map((slug) => ({ slug })) };
     if (path === "/users") {
-      const users = [["tickle122", "Tom Tickle"], ["grumpy19", "Paul Grump"]];
+      const users = [["finnfox", "Finn Foxley"], ["brunobear", "Bruno Growl"]];
       return { status: 200, data: { users: users.map(([username, name]) => ({ username, name, avatar_url: `https://images.test/${username}.png` })) } };
     }
     if (path === "/articles" && method === "POST") {

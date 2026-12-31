@@ -13,7 +13,7 @@ test("shows the article", async () => {
   expect(screen.getByText("Body of Running a Node App")).toBeInTheDocument();
   expect(document.title).toBe("Running a Node App | NC News");
   const article = screen.getByRole("article");
-  expect(within(article).getByText("jessjelly")).toBeInTheDocument();
+  expect(within(article).getByText("julesjelly")).toBeInTheDocument();
   expect(within(article).getByRole("link", { name: "Coding" })).toHaveAttribute("href", "/coding");
   expect(article.querySelector("img")).toHaveAttribute("src", "https://images.test/1.jpeg");
 });
@@ -80,14 +80,14 @@ test("only offers to delete your own comments", async () => {
 test("posts a comment, then deletes it using the id from the API", async () => {
   const requests = startFakeApi();
   const { user } = renderApp("/articles/1");
-  const box = await screen.findByLabelText("Add a comment as tickle122");
+  const box = await screen.findByLabelText("Add a comment as finnfox");
   await user.type(box, "  Nice read  ");
   await user.click(screen.getByRole("button", { name: "Post comment" }));
 
   expect(await screen.findByText("Nice read")).toBeInTheDocument();
   expect(box).toHaveValue("");
   expect(screen.getByRole("heading", { name: "3 comments" })).toBeInTheDocument();
-  expect(requests.findLast(({ method }) => method === "POST").body).toEqual({ username: "tickle122", body: "Nice read" });
+  expect(requests.findLast(({ method }) => method === "POST").body).toEqual({ username: "finnfox", body: "Nice read" });
 
   await user.click(screen.getAllByRole("button", { name: "Delete" })[0]);
   await waitFor(() => expect(screen.queryByText("Nice read")).not.toBeInTheDocument());
@@ -97,14 +97,14 @@ test("posts a comment, then deletes it using the id from the API", async () => {
 test("won't post a blank comment", async () => {
   startFakeApi();
   const { user } = renderApp("/articles/1");
-  await user.type(await screen.findByLabelText("Add a comment as tickle122"), "   ");
+  await user.type(await screen.findByLabelText("Add a comment as finnfox"), "   ");
   expect(screen.getByRole("button", { name: "Post comment" })).toBeDisabled();
 });
 
 test("keeps what you wrote when posting fails", async () => {
   startFakeApi({ "POST /articles/1/comments": failing });
   const { user } = renderApp("/articles/1");
-  const box = await screen.findByLabelText("Add a comment as tickle122");
+  const box = await screen.findByLabelText("Add a comment as finnfox");
   await user.type(box, "Nice read");
   await user.click(screen.getByRole("button", { name: "Post comment" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Your comment wasn't posted");
@@ -141,13 +141,13 @@ test("returns focus to the comment box after posting, and says it worked", async
   let finish;
   const requests = startFakeApi({ "POST /articles/1/comments": () => new Promise((resolve) => (finish = resolve)) });
   const { user } = renderApp("/articles/1");
-  const box = await screen.findByLabelText("Add a comment as tickle122");
+  const box = await screen.findByLabelText("Add a comment as finnfox");
   await user.type(box, "First");
   await user.click(screen.getByRole("button", { name: "Post comment" }));
   await user.click(screen.getByRole("button", { name: "Posting…" }));
   expect(requests.filter(({ method }) => method === "POST")).toHaveLength(1);
   await act(async () =>
-    finish({ status: 201, data: { comment: { comment_id: 50, author: "tickle122", body: "First", votes: 0, created_at: "2026-01-01" } } })
+    finish({ status: 201, data: { comment: { comment_id: 50, author: "finnfox", body: "First", votes: 0, created_at: "2026-01-01" } } })
   );
   expect(box).toHaveFocus();
   expect(screen.getByText(/^Comment posted/)).toHaveAttribute("role", "status");
@@ -213,7 +213,7 @@ test("uses the topic's colour while reading, and clears it afterwards", async ()
 });
 
 test("only lets the author delete an article, and asks first", async () => {
-  const mine = { ...makeArticle(70, "My story", "coding", 0, 0), author: "tickle122" };
+  const mine = { ...makeArticle(70, "My story", "coding", 0, 0), author: "finnfox" };
   const requests = startFakeApi({}, [mine]);
   const { router, user } = renderApp("/articles/1");
   await screen.findByRole("heading", { level: 1, name: "Running a Node App" });
@@ -231,7 +231,7 @@ test("only lets the author delete an article, and asks first", async () => {
 });
 
 test("says so when an article can't be deleted", async () => {
-  startFakeApi({ "DELETE /articles/70": failing }, [{ ...makeArticle(70, "My story", "coding", 0, 0), author: "tickle122" }]);
+  startFakeApi({ "DELETE /articles/70": failing }, [{ ...makeArticle(70, "My story", "coding", 0, 0), author: "finnfox" }]);
   const { router, user } = renderApp("/articles/70");
   await user.click(await screen.findByRole("button", { name: "Delete article" }));
   await user.click(await screen.findByRole("button", { name: "Yes, delete it" }));
@@ -244,9 +244,9 @@ const sortable = {
     status: 200,
     data: {
       comments: [
-        { comment_id: 1, author: "grumpy19", body: "Middle", votes: 3, created_at: "2020-02-01T00:00:00.000Z" },
-        { comment_id: 2, author: "grumpy19", body: "Newest", votes: 2, created_at: "2020-03-01T00:00:00.000Z" },
-        { comment_id: 3, author: "grumpy19", body: "Oldest", votes: -4, created_at: "2020-01-01T00:00:00.000Z" },
+        { comment_id: 1, author: "brunobear", body: "Middle", votes: 3, created_at: "2020-02-01T00:00:00.000Z" },
+        { comment_id: 2, author: "brunobear", body: "Newest", votes: 2, created_at: "2020-03-01T00:00:00.000Z" },
+        { comment_id: 3, author: "brunobear", body: "Oldest", votes: -4, created_at: "2020-01-01T00:00:00.000Z" },
       ],
     },
   }),
@@ -273,7 +273,7 @@ test("sorts comments by votes first, then by whatever is chosen", async () => {
 test("keeps a comment you just posted at the top until you change the sort", async () => {
   startFakeApi(sortable);
   const { user } = renderApp("/articles/1");
-  await user.type(await screen.findByLabelText("Add a comment as tickle122"), "Just posted");
+  await user.type(await screen.findByLabelText("Add a comment as finnfox"), "Just posted");
   await user.click(screen.getByRole("button", { name: "Post comment" }));
   await screen.findByText("Just posted", { selector: "li p" });
   expect(commentOrder()).toEqual(["Just posted", "Middle", "Newest", "Oldest"]);

@@ -1,32 +1,32 @@
 module.exports = [
   {
-    username: 'tickle122',
-    name: 'Tom Tickle',
+    username: 'finnfox',
+    name: 'Finn Foxley',
     avatar_url: '/avatars/fox.svg'
   },
   {
-    username: 'grumpy19',
-    name: 'Paul Grump',
+    username: 'brunobear',
+    name: 'Bruno Growl',
     avatar_url: '/avatars/bear.svg'
   },
   {
-    username: 'happyamy2016',
-    name: 'Amy Happy',
+    username: 'freyafrog',
+    name: 'Freya Leap',
     avatar_url: '/avatars/frog.svg'
   },
   {
-    username: 'cooljmessy',
-    name: 'Peter Messy',
+    username: 'hattiehog',
+    name: 'Hattie Spike',
     avatar_url: '/avatars/hedgehog.svg'
   },
   {
-    username: 'weegembump',
-    name: 'Gemma Bump',
+    username: 'kitkoala',
+    name: 'Kit Gumley',
     avatar_url: '/avatars/koala.svg'
   },
   {
-    username: 'jessjelly',
-    name: 'Jess Jelly',
+    username: 'julesjelly',
+    name: 'Jules Drift',
     avatar_url: '/avatars/jellyfish.svg'
   }
 ];
