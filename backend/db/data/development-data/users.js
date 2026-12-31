@@ -2,37 +2,31 @@ module.exports = [
   {
     username: 'tickle122',
     name: 'Tom Tickle',
-    avatar_url:
-      'https://vignette.wikia.nocookie.net/mrmen/images/d/d6/Mr-Tickle-9a.png/revision/latest?cb=20180127221953'
+    avatar_url: '/avatars/fox.svg'
   },
   {
     username: 'grumpy19',
     name: 'Paul Grump',
-    avatar_url:
-      'https://vignette.wikia.nocookie.net/mrmen/images/7/78/Mr-Grumpy-3A.PNG/revision/latest?cb=20170707233013'
+    avatar_url: '/avatars/bear.svg'
   },
   {
     username: 'happyamy2016',
     name: 'Amy Happy',
-    avatar_url:
-      'https://static.wikia.nocookie.net/mrmen/images/c/c1/Mr-Happy-4a.PNG/revision/latest?cb=20170730164218'
+    avatar_url: '/avatars/frog.svg'
   },
   {
     username: 'cooljmessy',
     name: 'Peter Messy',
-    avatar_url:
-      'https://vignette.wikia.nocookie.net/mrmen/images/1/1a/MR_MESSY_4A.jpg/revision/latest/scale-to-width-down/250?cb=20170730171002'
+    avatar_url: '/avatars/hedgehog.svg'
   },
   {
     username: 'weegembump',
     name: 'Gemma Bump',
-    avatar_url:
-      'https://vignette.wikia.nocookie.net/mrmen/images/7/7e/MrMen-Bump.png/revision/latest?cb=20180123225553'
+    avatar_url: '/avatars/koala.svg'
   },
   {
     username: 'jessjelly',
     name: 'Jess Jelly',
-    avatar_url:
-      'https://vignette.wikia.nocookie.net/mrmen/images/4/4f/MR_JELLY_4A.jpg/revision/latest?cb=20180104121141'
+    avatar_url: '/avatars/jellyfish.svg'
   }
 ];
