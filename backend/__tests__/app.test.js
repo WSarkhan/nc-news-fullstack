@@ -205,7 +205,16 @@ describe("app", () => {
       test("Status 200: includes the start of each article, but not the whole body", async () => {
         const { articles } = await getArticles({ sort_by: "article_id", order: "asc" });
         expect(articles[0].preview).toBe("I find this existence challenging");
-        articles.forEach(({ preview }) => expect(preview.length).toBeLessThanOrEqual(240));
+        articles.forEach(({ preview }) => expect(preview.length).toBeLessThanOrEqual(241));
+      });
+      test.each([
+        ["leaves 240 characters alone", `${"a".repeat(235)} last`, `${"a".repeat(235)} last`],
+        ["ends a longer one on a whole word", `${"a".repeat(230)} word cut-off-here`, `${"a".repeat(230)} word…`],
+        ["shortens one long word", "a".repeat(300), `${"a".repeat(240)}…`],
+      ])("Status 200: %s", async (_, body, expected) => {
+        await db.query("UPDATE articles SET body = $1 WHERE article_id = 1", [body]);
+        const { articles } = await getArticles({ sort_by: "article_id", order: "asc" });
+        expect(articles[0].preview).toBe(expected);
       });
       test("Status 200: says how many articles there are in total", async () => {
         expect((await getArticles({})).total_count).toBe(13);
@@ -219,6 +228,12 @@ describe("app", () => {
         expect(pages.map(({ articles }) => articles.length)).toEqual([5, 5, 3]);
         const ids = pages.flatMap(({ articles }) => articles.map(({ article_id }) => article_id));
         expect(new Set(ids).size).toBe(13);
+      });
+      test("Status 200: articles that tie are always in the same order", async () => {
+        await db.query("UPDATE articles SET votes = 0");
+        await db.query("UPDATE articles SET votes = 0 WHERE article_id < 6");
+        const { articles } = await getArticles({ sort_by: "votes" });
+        expect(articles.map(({ article_id }) => article_id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
       });
       test("Status 200: a page past the end is empty but keeps the total", async () => {
         expect(await getArticles({ limit: 5, p: 99 })).toEqual({ articles: [], total_count: 13 });
@@ -268,6 +283,46 @@ describe("app", () => {
       test("Status 404 for a missing article, 400 for a bad id", async () => {
         await request(app).delete("/api/articles/999").expect(404, { msg: "No article found for article: 999" });
         await request(app).delete("/api/articles/cat").expect(400, { msg: "Bad request" });
+      });
+    });
+    describe("Deleting an article while someone comments on it", () => {
+      // Holds a change open until the request is waiting for it, so both happen at once.
+      const during = async (sql, sendRequest) => {
+        const client = await db.connect();
+        try {
+          await client.query("BEGIN");
+          await client.query(sql);
+          const response = sendRequest().then((res) => res);
+          let isWaiting = false;
+          while (!isWaiting) {
+            const { rows } = await db.query(
+              "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+            );
+            isWaiting = rows.length > 0;
+          }
+          await client.query("COMMIT");
+          return await response;
+        } finally {
+          await client.query("ROLLBACK");
+          client.release();
+        }
+      };
+
+      test("Status 204: deletes a comment that arrives during the delete", async () => {
+        const { status } = await during(
+          "INSERT INTO comments (article_id, author, body) VALUES (2, 'lurker', 'Just in time')",
+          () => request(app).delete("/api/articles/2")
+        );
+        expect(status).toBe(204);
+        const { rows } = await db.query("SELECT 1 FROM comments WHERE article_id = 2");
+        expect(rows).toEqual([]);
+      });
+      test("Status 404: when the article is deleted before the comment is saved", async () => {
+        const { status, body } = await during("DELETE FROM articles WHERE article_id = 2", () =>
+          request(app).post("/api/articles/2/comments").send({ username: "lurker", body: "Too late" })
+        );
+        expect(status).toBe(404);
+        expect(body.msg).toBe("No article found for article: 2");
       });
     });
     describe("PATCH /api/comments/:comment_id", () => {

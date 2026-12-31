@@ -4,7 +4,7 @@ import { ArticleImage } from "@/components/atoms/ArticleImage";
 import { Meta } from "@/components/atoms/Meta";
 import { TopicLabel } from "@/components/atoms/TopicLabel";
 import { ArticleStats } from "@/components/molecules/ArticleStats";
-import { formatDate, formatPreview } from "@/utils/format";
+import { formatDate } from "@/utils/format";
 
 const variants = {
   standard: {
@@ -51,7 +51,7 @@ export function ArticleCard({ article, variant = "standard", showTopic = true, h
               {article.title}
             </Link>
           </Heading>
-          <p className={cn("text-sm text-muted-foreground", styles.preview)}>{formatPreview(article.preview)}</p>
+          <p className={cn("text-sm wrap-anywhere text-muted-foreground", styles.preview)}>{article.preview}</p>
           <div>
             <Meta>
               <span className="font-medium text-foreground">{article.author}</span>

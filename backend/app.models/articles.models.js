@@ -54,6 +54,10 @@ const pick = (options, value) =>
   typeof value === "string" && Object.hasOwn(options, value) ? options[value] : undefined;
 
 const previewLength = 240;
+// Longer articles are cut at the end of a word, and end with "…".
+const preview = `CASE WHEN LENGTH(articles.body) > ${previewLength}
+  THEN REGEXP_REPLACE(LEFT(articles.body, ${previewLength}), '\\s+\\S*$', '') || '…'
+  ELSE articles.body END`;
 
 exports.fetchArticles = async ({ topic, sort_by = "created_at", order = "desc", limit, page = 1 }) => {
   const column = pick(sortColumns, sort_by);
@@ -76,7 +80,7 @@ exports.fetchArticles = async ({ topic, sort_by = "created_at", order = "desc", 
     db.query(
       `SELECT articles.article_id, articles.title, articles.topic, articles.author,
               articles.created_at, articles.votes, articles.article_img_url,
-              LEFT(articles.body, ${previewLength}) AS preview,
+              ${preview} AS preview,
               COUNT(comments.article_id)::INT AS comment_count
        FROM articles
        LEFT JOIN comments ON articles.article_id = comments.article_id

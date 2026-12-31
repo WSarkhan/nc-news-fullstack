@@ -21,7 +21,14 @@ exports.insertComment = (article_id, body, username) => {
       body,
       username,
     ])
-    .then(({ rows }) => rows[0]);
+    .then(({ rows }) => rows[0])
+    .catch((err) => {
+      // The article was deleted while the comment was being sent.
+      if (err.constraint === "comments_article_id_fkey") {
+        throw { status: 404, msg: `No article found for article: ${article_id}` };
+      }
+      throw err;
+    });
 };
 
 exports.removeComment = (comment_id) => {
