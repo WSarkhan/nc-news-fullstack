@@ -1,6 +1,5 @@
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { ErrorText } from "@/components/atoms/ErrorText";
 import {
   AlertDialog,
@@ -14,10 +13,11 @@ import {
   AlertDialogTrigger,
 } from "@/components/atoms/ui/alert-dialog";
 import { Button } from "@/components/atoms/ui/button";
+import { useNavigateIfStillHere } from "@/hooks/useNavigateIfStillHere";
 import { deleteArticle } from "@/utils/api";
 
 export function DeleteArticle({ articleId }) {
-  const navigate = useNavigate();
+  const navigate = useNavigateIfStillHere();
   const [isDeleting, setIsDeleting] = useState(false);
   const [hasError, setHasError] = useState(false);
 

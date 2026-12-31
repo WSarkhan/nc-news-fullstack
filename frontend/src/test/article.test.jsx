@@ -24,6 +24,13 @@ test("explains when the article doesn't exist", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("No article found for article: 999");
 });
 
+test("explains an address that can't be an article", async () => {
+  startFakeApi({ "GET /articles/abc": () => ({ status: 400, data: { msg: "Bad request" } }) });
+  renderApp("/articles/abc");
+  expect(await screen.findByRole("alert")).toHaveTextContent("There's no article at this address.");
+  expect(screen.queryByText("Bad request")).not.toBeInTheDocument();
+});
+
 test("recovers when moving from a missing article to a real one", async () => {
   startFakeApi();
   const { router } = renderApp("/articles/999");
@@ -237,6 +244,35 @@ test("says so when an article can't be deleted", async () => {
   await user.click(await screen.findByRole("button", { name: "Yes, delete it" }));
   expect(await screen.findByText(/article wasn't deleted/)).toBeInTheDocument();
   expect(router.state.location.pathname).toBe("/articles/70");
+});
+
+const missing = () => ({ status: 404, data: { msg: "Not found" } });
+const myArticle = { ...makeArticle(70, "My story", "coding", 0, 0), author: "finnfox" };
+
+test("clears a comment that was already deleted somewhere else", async () => {
+  startFakeApi({ "DELETE /comments/10": missing });
+  const { user } = renderApp("/articles/1");
+  await user.click(await screen.findByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(screen.queryByText("My own comment")).not.toBeInTheDocument());
+});
+
+test("leaves an article that was already deleted somewhere else", async () => {
+  startFakeApi({ "DELETE /articles/70": missing }, [myArticle]);
+  const { router, user } = renderApp("/articles/70");
+  await user.click(await screen.findByRole("button", { name: "Delete article" }));
+  await user.click(await screen.findByRole("button", { name: "Yes, delete it" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+});
+
+test("stays on the page you moved to while an article was being deleted", async () => {
+  let finish;
+  startFakeApi({ "DELETE /articles/70": () => new Promise((resolve) => (finish = resolve)) }, [myArticle]);
+  const { router, user } = renderApp("/articles/70");
+  await user.click(await screen.findByRole("button", { name: "Delete article" }));
+  await user.click(await screen.findByRole("button", { name: "Yes, delete it" }));
+  await act(() => router.navigate("/football"));
+  await act(async () => finish({ status: 204 }));
+  expect(router.state.location.pathname).toBe("/football");
 });
 
 const sortable = {

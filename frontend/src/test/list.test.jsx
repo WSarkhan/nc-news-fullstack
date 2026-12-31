@@ -150,8 +150,10 @@ test("starts new pages at the top, and returns to your place on Back", async () 
   expect(window.scrollTo).toHaveBeenLastCalledWith(0, 0);
   expect(screen.getByRole("main")).toHaveFocus();
   window.scrollY = 0;
+  window.scrollTo.mockClear();
   await act(() => router.navigate(-1));
   await screen.findByRole("link", { name: "Stone Soup" });
+  expect(window.scrollTo).not.toHaveBeenCalledWith(0, 0);
   expect(window.scrollTo).toHaveBeenLastCalledWith(0, 900);
 });
 
@@ -217,6 +219,13 @@ test("shows a preview, and hides votes and comments when there are none", async 
   const card = (await screen.findByRole("link", { name: "Quiet one" })).closest("li");
   expect(within(card).getByText("Preview of Quiet one")).toBeInTheDocument();
   expect(within(card).queryByText(/vote|comment/)).not.toBeInTheDocument();
+});
+
+test("shows a score below zero", async () => {
+  startFakeApi({}, [article(9, "Unloved one", "coding", -5, 0)]);
+  renderApp("/articles");
+  const card = (await screen.findByRole("link", { name: "Unloved one" })).closest("li");
+  expect(within(card).getByText("-5 votes")).toBeInTheDocument();
 });
 
 test("labels each card with its topic only where topics are mixed", async () => {

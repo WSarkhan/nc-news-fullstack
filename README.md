@@ -15,11 +15,13 @@ This repo combines two earlier projects, BE-NC-News and FE-NC-News, with their f
 
 ## Run it locally
 
-You need Node.js and a running PostgreSQL server that your user can create databases on.
+You need Node.js 22.22.2+, 24.15+ or 26+, and a running PostgreSQL server that your user can create databases on.
 
-1. Install everything, from the top folder:
+1. Clone this repo, then install everything from its top folder:
 
    ```bash
+   git clone <this repo's address> nc-news
+   cd nc-news
    npm run install:all
    ```
 

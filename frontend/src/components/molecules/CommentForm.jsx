@@ -3,26 +3,26 @@ import { ErrorText } from "@/components/atoms/ErrorText";
 import { Button } from "@/components/atoms/ui/button";
 import { Label } from "@/components/atoms/ui/label";
 import { Textarea } from "@/components/atoms/ui/textarea";
-import { postComment } from "@/utils/api";
+import { getRetryAdvice, postComment } from "@/utils/api";
 
 export function CommentForm({ articleId, username, onPosted }) {
   const boxRef = useRef(null);
   const [draft, setDraft] = useState("");
   const [isPosting, setIsPosting] = useState(false);
-  const [hasError, setHasError] = useState(false);
+  const [error, setError] = useState(null);
 
   const handleSubmit = (event) => {
     event.preventDefault();
     if (isPosting) return;
     setIsPosting(true);
-    setHasError(false);
+    setError(null);
     postComment(articleId, username, draft.trim())
       .then((comment) => {
         onPosted(comment);
         setDraft("");
         boxRef.current.focus();
       })
-      .catch(() => setHasError(true))
+      .catch(setError)
       .finally(() => setIsPosting(false));
   };
 
@@ -40,7 +40,7 @@ export function CommentForm({ articleId, username, onPosted }) {
       <Button type="submit" disabled={!draft.trim()} aria-disabled={isPosting}>
         {isPosting ? "Posting…" : "Post comment"}
       </Button>
-      {hasError && <ErrorText>Your comment wasn&apos;t posted. Try again.</ErrorText>}
+      {error && <ErrorText>Your comment wasn&apos;t posted. {getRetryAdvice(error)}</ErrorText>}
     </form>
   );
 }

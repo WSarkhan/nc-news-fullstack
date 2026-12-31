@@ -15,6 +15,15 @@ const request = async (path, { method = "GET", body } = {}) => {
 export const getErrorMessage = (error) =>
   error.status ? error.message : "Can't reach NC News. Check your connection and try again.";
 
+export const getRetryAdvice = (error) =>
+  error.status === 413 ? "It's too long, so shorten it and try again." : "Try again.";
+
+// If it has already gone, there is nothing left to delete.
+const requestDelete = (path) =>
+  request(path, { method: "DELETE" }).catch((error) => {
+    if (error.status !== 404) throw error;
+  });
+
 export const fetchTopics = () => request("/topics");
 
 export const fetchUsers = () => request("/users").then(({ users }) => users);
@@ -45,7 +54,7 @@ export const postComment = (id, username, body) =>
     ({ comment }) => comment
   );
 
-export const deleteComment = (id) => request(`/comments/${id}`, { method: "DELETE" });
+export const deleteComment = (id) => requestDelete(`/comments/${id}`);
 
 export const patchCommentVotes = (id, inc_votes) =>
   request(`/comments/${id}`, { method: "PATCH", body: { inc_votes } });
@@ -53,4 +62,4 @@ export const patchCommentVotes = (id, inc_votes) =>
 export const postArticle = (article) =>
   request("/articles", { method: "POST", body: article }).then((data) => data.article);
 
-export const deleteArticle = (id) => request(`/articles/${id}`, { method: "DELETE" });
+export const deleteArticle = (id) => requestDelete(`/articles/${id}`);

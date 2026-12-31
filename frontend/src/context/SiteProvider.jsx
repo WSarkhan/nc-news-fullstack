@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { SiteContext } from "@/context/SiteContext";
 import { fetchTopics, fetchUsers } from "@/utils/api";
 import { readSaved, save } from "@/utils/storage";
@@ -11,19 +11,22 @@ export function SiteProvider({ children }) {
   const [users, setUsers] = useState(null);
   const [username, setUsername] = useState(() => readSaved(storageKey) ?? defaultUsername);
 
+  // The site still works without topics or users, so a failure just leaves them empty.
+  const loadTopics = useCallback(() => fetchTopics().then(setTopics).catch(() => setTopics([])), []);
+
   useEffect(() => {
-    // The site still works without these, so a failure just leaves them empty.
-    fetchTopics().then(setTopics).catch(() => setTopics([]));
+    loadTopics();
     fetchUsers().then(setUsers).catch(() => setUsers([]));
-  }, []);
+  }, [loadTopics]);
 
   const findUser = (name) => users?.find((user) => user.username === name);
-  const user = findUser(username) ?? findUser(defaultUsername) ?? { username: defaultUsername, name: "" };
+  // Only fall back to the default user once we know the saved one doesn't exist.
+  const user = findUser(username) ?? findUser(defaultUsername) ?? { username, name: "" };
 
   const chooseUser = (name) => {
     setUsername(name);
     save(storageKey, name);
   };
 
-  return <SiteContext value={{ topics, users, user, findUser, chooseUser }}>{children}</SiteContext>;
+  return <SiteContext value={{ topics, loadTopics, users, user, findUser, chooseUser }}>{children}</SiteContext>;
 }

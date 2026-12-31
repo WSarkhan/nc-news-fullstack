@@ -5,7 +5,7 @@ import { Input } from "@/components/atoms/ui/input";
 import { Label } from "@/components/atoms/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/atoms/ui/select";
 import { Textarea } from "@/components/atoms/ui/textarea";
-import { postArticle } from "@/utils/api";
+import { getRetryAdvice, postArticle } from "@/utils/api";
 import { capitalise } from "@/utils/format";
 
 const fieldStyles = "grid gap-2";
@@ -13,7 +13,7 @@ const fieldStyles = "grid gap-2";
 export function ArticleForm({ author, topics, onPublished }) {
   const [draft, setDraft] = useState({ title: "", topic: "", image: "", body: "" });
   const [isPublishing, setIsPublishing] = useState(false);
-  const [hasError, setHasError] = useState(false);
+  const [error, setError] = useState(null);
 
   const change = (field) => (value) => setDraft((current) => ({ ...current, [field]: value }));
   const changeText = (field) => ({ target }) => change(field)(target.value);
@@ -23,7 +23,7 @@ export function ArticleForm({ author, topics, onPublished }) {
     event.preventDefault();
     if (isPublishing) return;
     setIsPublishing(true);
-    setHasError(false);
+    setError(null);
     const image = draft.image.trim();
     postArticle({
       author,
@@ -33,9 +33,9 @@ export function ArticleForm({ author, topics, onPublished }) {
       ...(image && { article_img_url: image }),
     })
       .then(onPublished)
-      .catch(() => {
+      .catch((failure) => {
         setIsPublishing(false);
-        setHasError(true);
+        setError(failure);
       });
   };
 
@@ -80,7 +80,7 @@ export function ArticleForm({ author, topics, onPublished }) {
         <Button type="submit" disabled={!isReady} aria-disabled={isPublishing}>
           {isPublishing ? "Publishing…" : "Publish"}
         </Button>
-        {hasError && <ErrorText>Your article wasn&apos;t published. Try again.</ErrorText>}
+        {error && <ErrorText>Your article wasn&apos;t published. {getRetryAdvice(error)}</ErrorText>}
       </div>
     </form>
   );

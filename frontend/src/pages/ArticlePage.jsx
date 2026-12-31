@@ -18,7 +18,11 @@ function LoadedArticle({ articleId }) {
   useTopicColour(article?.topic);
 
   if (error?.status >= 400 && error.status < 500) {
-    return <Message title="Article not found">{error.message}</Message>;
+    return (
+      <Message title="Article not found">
+        {error.status === 404 ? error.message : "There's no article at this address."}
+      </Message>
+    );
   }
   if (error) return <LoadError error={error} onRetry={retry} />;
   if (!article) {
