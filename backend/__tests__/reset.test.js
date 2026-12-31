@@ -45,3 +45,26 @@ test("a seed that fails halfway leaves the old data in place", async () => {
   expect(await count("articles")).toBe(testData.articleData.length);
   expect(await count("comments")).toBe(testData.commentData.length);
 });
+
+test("losing the database connection halfway fails the seed, not the whole server", async () => {
+  const blocker = await db.connect();
+  try {
+    await blocker.query("BEGIN");
+    await blocker.query("LOCK TABLE comments");
+    const seeding = seed(testData).catch((err) => err);
+    let stopped = 0;
+    while (!stopped) {
+      const { rowCount } = await db.query(
+        `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+         WHERE datname = current_database() AND wait_event_type = 'Lock'`
+      );
+      stopped = rowCount;
+    }
+    const error = await seeding;
+    expect(error.message).toBe("terminating connection due to administrator command");
+  } finally {
+    await blocker.query("ROLLBACK");
+    blocker.release();
+  }
+  expect(await count("articles")).toBe(testData.articleData.length);
+});

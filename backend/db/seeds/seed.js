@@ -117,14 +117,19 @@ const createAndFill = (db, { topicData, userData, articleData, commentData }) =>
 // One transaction, so if anything fails the old data stays as it was.
 const seed = async (data) => {
   const client = await pool.connect();
+  // Without this, Node exits if the connection is lost. The query still fails, so the error is reported.
+  const ignore = () => {};
+  client.on('error', ignore);
   try {
     await client.query('BEGIN');
     await createAndFill(client, data);
     await client.query('COMMIT');
   } catch (err) {
-    await client.query('ROLLBACK');
+    // This fails too if the connection is lost, but the first error is the useful one.
+    await client.query('ROLLBACK').catch(ignore);
     throw err;
   } finally {
+    client.off('error', ignore);
     client.release();
   }
 };
