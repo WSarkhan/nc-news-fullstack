@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { startFakeApi } from "./fakeApi";
+import { article as makeArticle, startFakeApi } from "./fakeApi";
 import { renderApp } from "./renderApp";
 
 const votes = () => screen.getByLabelText("Votes").textContent;
@@ -87,11 +87,11 @@ test("posts a comment, then deletes it using the id from the API", async () => {
   expect(await screen.findByText("Nice read")).toBeInTheDocument();
   expect(box).toHaveValue("");
   expect(screen.getByRole("heading", { name: "3 comments" })).toBeInTheDocument();
-  expect(requests.at(-1).body).toEqual({ username: "tickle122", body: "Nice read" });
+  expect(requests.findLast(({ method }) => method === "POST").body).toEqual({ username: "tickle122", body: "Nice read" });
 
   await user.click(screen.getAllByRole("button", { name: "Delete" })[0]);
   await waitFor(() => expect(screen.queryByText("Nice read")).not.toBeInTheDocument());
-  expect(requests.at(-1)).toMatchObject({ method: "DELETE", path: "/comments/99" });
+  expect(requests.findLast(({ method }) => method === "DELETE")).toMatchObject({ method: "DELETE", path: "/comments/99" });
 });
 
 test("won't post a blank comment", async () => {
@@ -178,4 +178,63 @@ test("explains when comments can't load, and can try again", async () => {
   isDown = false;
   await user.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByRole("heading", { name: "No comments yet" })).toBeInTheDocument();
+});
+
+test("votes on a comment and saves it", async () => {
+  const requests = startFakeApi();
+  const { user } = renderApp("/articles/1");
+  const comment = (await screen.findByText("Someone else's comment")).closest("li");
+  await user.click(within(comment).getByRole("button", { name: "Vote up this comment" }));
+  expect(within(comment).getByLabelText("Comment votes")).toHaveTextContent("5");
+  expect(requests.at(-1)).toEqual({ method: "PATCH", path: "/comments/11", body: { inc_votes: 1 } });
+});
+
+test("suggests other articles on the same topic", async () => {
+  startFakeApi({}, [makeArticle(60, "Another coding story", "coding", 0, 0)]);
+  renderApp("/articles/1");
+  const section = (await screen.findByRole("heading", { name: "More in Coding" })).closest("section");
+  expect(await within(section).findByRole("link", { name: "Another coding story" })).toBeInTheDocument();
+  expect(within(section).queryByRole("link", { name: "Running a Node App" })).not.toBeInTheDocument();
+});
+
+test("leaves out suggestions when there are none", async () => {
+  startFakeApi();
+  renderApp("/articles/2");
+  await screen.findByRole("heading", { name: "No comments yet" });
+  expect(screen.queryByRole("heading", { name: /^More in/ })).not.toBeInTheDocument();
+});
+
+test("uses the topic's colour while reading, and clears it afterwards", async () => {
+  startFakeApi();
+  const { router } = renderApp("/articles/2");
+  await waitFor(() => expect(document.documentElement).toHaveAttribute("data-topic", "cooking"));
+  await act(() => router.navigate("/users"));
+  expect(document.documentElement).not.toHaveAttribute("data-topic");
+});
+
+test("only lets the author delete an article, and asks first", async () => {
+  const mine = { ...makeArticle(70, "My story", "coding", 0, 0), author: "tickle122" };
+  const requests = startFakeApi({}, [mine]);
+  const { router, user } = renderApp("/articles/1");
+  await screen.findByRole("heading", { level: 1, name: "Running a Node App" });
+  expect(screen.queryByRole("button", { name: "Delete article" })).not.toBeInTheDocument();
+
+  await act(() => router.navigate("/articles/70"));
+  await user.click(await screen.findByRole("button", { name: "Delete article" }));
+  await user.click(await screen.findByRole("button", { name: "Cancel" }));
+  expect(requests.some(({ method }) => method === "DELETE")).toBe(false);
+
+  await user.click(screen.getByRole("button", { name: "Delete article" }));
+  await user.click(await screen.findByRole("button", { name: "Yes, delete it" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+  expect(requests.find(({ method }) => method === "DELETE").path).toBe("/articles/70");
+});
+
+test("says so when an article can't be deleted", async () => {
+  startFakeApi({ "DELETE /articles/70": failing }, [{ ...makeArticle(70, "My story", "coding", 0, 0), author: "tickle122" }]);
+  const { router, user } = renderApp("/articles/70");
+  await user.click(await screen.findByRole("button", { name: "Delete article" }));
+  await user.click(await screen.findByRole("button", { name: "Yes, delete it" }));
+  expect(await screen.findByText(/article wasn't deleted/)).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/articles/70");
 });

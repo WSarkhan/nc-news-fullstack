@@ -7,9 +7,11 @@ window.scrollTo = vi.fn();
 Element.prototype.scrollIntoView = vi.fn();
 Element.prototype.hasPointerCapture = vi.fn(() => false);
 Element.prototype.releasePointerCapture = vi.fn();
+window.matchMedia = () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} });
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });

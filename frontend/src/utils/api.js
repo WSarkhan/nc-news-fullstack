@@ -17,10 +17,13 @@ export const getErrorMessage = (error) =>
 
 export const fetchTopics = () => request("/topics");
 
-export const fetchArticles = (topic, { sort_by, order }) => {
-  const params = new URLSearchParams({ sort_by, order });
+export const fetchUsers = () => request("/users").then(({ users }) => users);
+
+// Answers with one page of articles, and total_count for all of them.
+export const fetchArticles = ({ sort_by, order, limit, page = 1, topic }) => {
+  const params = new URLSearchParams({ sort_by, order, limit, p: page });
   if (topic) params.set("topic", topic);
-  return request(`/articles?${params}`).then(({ articles }) => articles);
+  return request(`/articles?${params}`);
 };
 
 export const fetchArticle = (id) => request(`/articles/${id}`).then(({ article }) => article);
@@ -43,3 +46,11 @@ export const postComment = (id, username, body) =>
   );
 
 export const deleteComment = (id) => request(`/comments/${id}`, { method: "DELETE" });
+
+export const patchCommentVotes = (id, inc_votes) =>
+  request(`/comments/${id}`, { method: "PATCH", body: { inc_votes } });
+
+export const postArticle = (article) =>
+  request("/articles", { method: "POST", body: article }).then((data) => data.article);
+
+export const deleteArticle = (id) => request(`/articles/${id}`, { method: "DELETE" });

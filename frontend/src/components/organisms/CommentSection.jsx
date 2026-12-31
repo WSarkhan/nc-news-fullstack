@@ -1,9 +1,9 @@
-import { useCallback, useContext, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Skeleton } from "@/components/atoms/ui/skeleton";
 import { Comment } from "@/components/molecules/Comment";
 import { CommentForm } from "@/components/molecules/CommentForm";
 import { LoadError } from "@/components/molecules/LoadError";
-import { UserContext } from "@/context/UserContext";
+import { useSite } from "@/context/SiteContext";
 import { useLoad } from "@/hooks/useLoad";
 import { fetchComments } from "@/utils/api";
 import { plural } from "@/utils/format";
@@ -14,7 +14,7 @@ const getHeading = (comments) => {
 };
 
 export function CommentSection({ articleId }) {
-  const user = useContext(UserContext);
+  const { user, findUser } = useSite();
   const headingRef = useRef(null);
   const [announcement, setAnnouncement] = useState("");
   const load = useCallback(() => fetchComments(articleId), [articleId]);
@@ -50,6 +50,7 @@ export function CommentSection({ articleId }) {
               <Comment
                 key={comment.comment_id}
                 comment={comment}
+                avatarUrl={findUser(comment.author)?.avatar_url}
                 isOwn={comment.author === user.username}
                 onDeleted={handleDeleted}
               />

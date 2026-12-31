@@ -2,15 +2,14 @@ import { cn } from "cn";
 import { Skeleton } from "@/components/atoms/ui/skeleton";
 import { ArticleCard } from "@/components/molecules/ArticleCard";
 
-const gridStyles = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-x-7 gap-y-10";
+const gridStyles = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-x-7 gap-y-10";
 
-// Shows placeholders until there are articles. The first article is the lead story.
-export function ArticleGrid({ articles, isLoading }) {
+// Shows placeholders until there are articles.
+export function ArticleGrid({ articles, isLoading = false, showTopic, heading }) {
   if (!articles) {
     return (
       <div role="status" aria-label="Loading articles" className={gridStyles}>
-        <Skeleton className="col-span-full aspect-3/2 md:aspect-3/1" />
-        {["a", "b", "c", "d"].map((key) => (
+        {["a", "b", "c", "d", "e", "f", "g", "h"].map((key) => (
           <Skeleton key={key} className="aspect-square" />
         ))}
       </div>
@@ -19,8 +18,8 @@ export function ArticleGrid({ articles, isLoading }) {
 
   return (
     <ul aria-busy={isLoading} className={cn(gridStyles, "transition-opacity", isLoading && "opacity-50")}>
-      {articles.map((article, index) => (
-        <ArticleCard key={article.article_id} article={article} lead={index === 0} />
+      {articles.map((article) => (
+        <ArticleCard key={article.article_id} article={article} showTopic={showTopic} heading={heading} />
       ))}
     </ul>
   );

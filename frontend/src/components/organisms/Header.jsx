@@ -1,33 +1,38 @@
-import { useContext, useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { PenLine } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Container } from "@/components/atoms/Container";
+import { ThemeSwitch } from "@/components/atoms/ThemeSwitch";
+import { Button } from "@/components/atoms/ui/button";
 import { UserAvatar } from "@/components/atoms/UserAvatar";
 import { Wordmark } from "@/components/atoms/Wordmark";
 import { TopicNav } from "@/components/molecules/TopicNav";
-import { UserContext } from "@/context/UserContext";
-import { fetchTopics } from "@/utils/api";
+import { useSite } from "@/context/SiteContext";
 
 export function Header() {
-  const user = useContext(UserContext);
-  const { pathname } = useLocation();
-  const [topics, setTopics] = useState([]);
-
-  useEffect(() => {
-    // Without topics the site still works, so a failure just leaves "All".
-    fetchTopics().then(setTopics).catch(() => {});
-  }, []);
+  const { topics, user } = useSite();
 
   return (
-    <header className="border-b-4 border-topic transition-colors" data-topic={pathname.split("/")[1]}>
+    <header className="border-b-4 border-topic transition-colors">
       <Container className="flex flex-wrap items-center gap-x-10 pt-3">
         <Wordmark />
         <TopicNav
-          topics={topics}
-          className="order-last w-full justify-between sm:order-none sm:w-auto sm:self-end"
+          topics={topics ?? []}
+          className="order-last w-full justify-between md:order-none md:w-auto md:self-end"
         />
-        <div className="ml-auto flex items-center gap-2 text-sm">
-          <UserAvatar username={user.username} src={user.avatar_url} />
-          {user.username}
+        <div className="ml-auto flex items-center gap-1">
+          <Button asChild variant="ghost" title="Write an article">
+            <Link to="/articles/new">
+              <PenLine aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">Write</span>
+            </Link>
+          </Button>
+          <ThemeSwitch />
+          <Button asChild variant="ghost" className="px-1.5" title="Switch user">
+            <Link to="/users">
+              <UserAvatar username={user.username} src={user.avatar_url} />
+              <span className="sr-only sm:not-sr-only">{user.username}</span>
+            </Link>
+          </Button>
         </div>
       </Container>
     </header>
