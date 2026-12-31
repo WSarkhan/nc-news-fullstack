@@ -47,7 +47,11 @@ function ArticleList({ topic }) {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
         <h1 className="text-4xl tracking-tight text-topic">{heading}</h1>
-        <SortSelect value={sort} onChange={(value) => setSearchParams({ sort: value }, { replace: true })} />
+        <SortSelect
+          options={sortOptions}
+          value={sort}
+          onChange={(value) => setSearchParams({ sort: value }, { replace: true })}
+        />
       </div>
       {error ? (
         <LoadError error={error} onRetry={retry} />

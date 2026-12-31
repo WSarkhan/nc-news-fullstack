@@ -238,3 +238,66 @@ test("says so when an article can't be deleted", async () => {
   expect(await screen.findByText(/article wasn't deleted/)).toBeInTheDocument();
   expect(router.state.location.pathname).toBe("/articles/70");
 });
+
+const sortable = {
+  "GET /articles/1/comments": () => ({
+    status: 200,
+    data: {
+      comments: [
+        { comment_id: 1, author: "grumpy19", body: "Middle", votes: 3, created_at: "2020-02-01T00:00:00.000Z" },
+        { comment_id: 2, author: "grumpy19", body: "Newest", votes: 2, created_at: "2020-03-01T00:00:00.000Z" },
+        { comment_id: 3, author: "grumpy19", body: "Oldest", votes: -4, created_at: "2020-01-01T00:00:00.000Z" },
+      ],
+    },
+  }),
+};
+const commentOrder = () => screen.getAllByText(/^(Middle|Newest|Oldest|Just posted)$/, { selector: "li p" }).map((p) => p.textContent);
+const sortCommentsBy = async (user, name) => {
+  await user.click(screen.getByRole("combobox", { name: "Sort by" }));
+  await user.click(await screen.findByRole("option", { name }));
+};
+
+test("sorts comments by votes first, then by whatever is chosen", async () => {
+  startFakeApi(sortable);
+  const { user } = renderApp("/articles/1");
+  await screen.findByText("Middle");
+  expect(commentOrder()).toEqual(["Middle", "Newest", "Oldest"]);
+  await sortCommentsBy(user, "Oldest");
+  expect(commentOrder()).toEqual(["Oldest", "Middle", "Newest"]);
+  await sortCommentsBy(user, "Newest");
+  expect(commentOrder()).toEqual(["Newest", "Middle", "Oldest"]);
+  await sortCommentsBy(user, "Most votes");
+  expect(commentOrder()).toEqual(["Middle", "Newest", "Oldest"]);
+});
+
+test("keeps a comment you just posted at the top until you change the sort", async () => {
+  startFakeApi(sortable);
+  const { user } = renderApp("/articles/1");
+  await user.type(await screen.findByLabelText("Add a comment as tickle122"), "Just posted");
+  await user.click(screen.getByRole("button", { name: "Post comment" }));
+  await screen.findByText("Just posted", { selector: "li p" });
+  expect(commentOrder()).toEqual(["Just posted", "Middle", "Newest", "Oldest"]);
+  await sortCommentsBy(user, "Oldest");
+  expect(commentOrder()).toEqual(["Oldest", "Middle", "Newest", "Just posted"]);
+});
+
+test("doesn't move a comment while you vote on it, and sorts by the new votes afterwards", async () => {
+  startFakeApi(sortable);
+  const { user } = renderApp("/articles/1");
+  const newest = (await screen.findByText("Newest", { selector: "li p" })).closest("li");
+  const middle = screen.getByText("Middle", { selector: "li p" }).closest("li");
+  await user.click(within(newest).getByRole("button", { name: "Vote up this comment" }));
+  await user.click(within(middle).getByRole("button", { name: "Vote down this comment" }));
+  expect(commentOrder()).toEqual(["Middle", "Newest", "Oldest"]);
+  await sortCommentsBy(user, "Oldest");
+  await sortCommentsBy(user, "Most votes");
+  expect(commentOrder()).toEqual(["Newest", "Middle", "Oldest"]);
+  expect(within(newest).getByLabelText("Comment votes")).toHaveTextContent("3");
+});
+
+test("hides the sort menu when there's nothing to sort", async () => {
+  startFakeApi();
+  renderApp("/articles/2");
+  await screen.findByRole("heading", { name: "No comments yet" });
+  expect(screen.queryByRole("combobox", { name: "Sort by" })).not.toBeInTheDocument();
+});

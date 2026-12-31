@@ -1,8 +1,7 @@
 import { Label } from "@/components/atoms/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/atoms/ui/select";
-import { sortOptions } from "@/data/sortOptions";
 
-export function SortSelect({ value, onChange }) {
+export function SortSelect({ options, value, onChange }) {
   return (
     <div className="flex items-center gap-3">
       <Label htmlFor="sort">Sort by</Label>
@@ -11,7 +10,7 @@ export function SortSelect({ value, onChange }) {
           <SelectValue />
         </SelectTrigger>
         <SelectContent position="popper" align="end">
-          {Object.entries(sortOptions).map(([key, { label }]) => (
+          {Object.entries(options).map(([key, { label }]) => (
             <SelectItem key={key} value={key}>
               {label}
             </SelectItem>

@@ -8,7 +8,7 @@ import { VoteButtons } from "@/components/molecules/VoteButtons";
 import { deleteComment, patchCommentVotes } from "@/utils/api";
 import { formatDate } from "@/utils/format";
 
-export function Comment({ comment, avatarUrl, isOwn, onDeleted }) {
+export function Comment({ comment, avatarUrl, isOwn, onVoted, onDeleted }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [hasError, setHasError] = useState(false);
 
@@ -38,7 +38,9 @@ export function Comment({ comment, avatarUrl, isOwn, onDeleted }) {
             size="sm"
             noun="comment"
             votes={comment.votes}
-            onVote={(change) => patchCommentVotes(comment.comment_id, change)}
+            onVote={(change) =>
+              patchCommentVotes(comment.comment_id, change).then(() => onVoted(comment.comment_id, change))
+            }
           />
           {isOwn && (
             <Button
