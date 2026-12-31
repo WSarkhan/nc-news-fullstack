@@ -6,7 +6,7 @@
   "scripts": {
     "setup-dbs": "psql -v ON_ERROR_STOP=1 -d postgres -f ./db/setup.sql",
     "seed": "node ./db/seeds/run-seed.js",
-    "test": "jest",
+    "test": "jest --runInBand",
     "start": "node listen.js",
     "seed-prod": "NODE_ENV=production npm run seed",
     "dev": "node --watch listen.js"
