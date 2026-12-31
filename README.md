@@ -1,5 +1,7 @@
 # NC News
 
+**Live site:** https://news.wsarkhan.com
+
 A news site where you can browse articles by topic, sort them, vote, and post or delete comments.
 
 - `backend/`: REST API built with Node.js, Express and PostgreSQL, developed test-first with Jest and Supertest
@@ -20,8 +22,8 @@ You need Node.js 22.22.2+, 24.15+ or 26+, and a running PostgreSQL server that y
 1. Clone this repo, then install everything from its top folder:
 
    ```bash
-   git clone <this repo's address> nc-news
-   cd nc-news
+   git clone https://github.com/WSarkhan/nc-news-fullstack.git
+   cd nc-news-fullstack
    npm run install:all
    ```
 
@@ -93,9 +95,12 @@ Each folder deploys as its own project, for example on Vercel with the root dire
 | :-- | :-- | :-- |
 | Backend | `NODE_ENV` | `production` |
 | Backend | `DATABASE_URL` | PostgreSQL connection string |
+| Backend | `CRON_SECRET` | A long random password for the nightly reset |
 | Frontend | `VITE_API_URL` | The backend's address, ending in `/api` |
 
 To fill the production database, put `DATABASE_URL` in `backend/.env.production` and run `npm run seed-prod --prefix backend`. This deletes and recreates every table.
+
+There are no real accounts, so anyone can change the content. On Vercel, the live database goes back to the sample data every night, between 4 and 5 am UTC. `backend/vercel.json` sets the time, and the region the API runs in.
 
 ## Author
 

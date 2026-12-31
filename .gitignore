@@ -10,3 +10,4 @@ dist
 # Env files can hold passwords. Only the examples are committed.
 .env
 .env.*
+.neon

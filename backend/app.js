@@ -22,6 +22,7 @@ const {
   patchComment,
 } = require("./app.controllers/comments.controllers");
 const { getUsers } = require("./app.controllers/users.controllers");
+const { resetData } = require("./app.controllers/reset.controllers");
 
 const app = express();
 
@@ -52,6 +53,8 @@ app.delete("/api/comments/:comment_id", deleteComment);
 app.patch("/api/comments/:comment_id", patchComment);
 
 app.get("/api/users", getUsers);
+
+app.get("/api/reset", resetData);
 
 app.use(handleCustomErrors);
 app.use(handleExpressErrors);

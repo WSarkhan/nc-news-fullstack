@@ -1,12 +1,12 @@
 const format = require('pg-format');
-const db = require('../connection');
+const pool = require('../connection');
 const {
   convertTimestampToDate,
   createRef,
   formatComments,
 } = require('./utils');
 
-const seed = ({ topicData, userData, articleData, commentData }) => {
+const createAndFill = (db, { topicData, userData, articleData, commentData }) => {
   return db
     .query(`DROP TABLE IF EXISTS comments;`)
     .then(() => {
@@ -19,20 +19,19 @@ const seed = ({ topicData, userData, articleData, commentData }) => {
       return db.query(`DROP TABLE IF EXISTS topics;`);
     })
     .then(() => {
-      const topicsTablePromise = db.query(`
+      return db.query(`
       CREATE TABLE topics (
         slug VARCHAR PRIMARY KEY,
         description VARCHAR
       );`);
-
-      const usersTablePromise = db.query(`
+    })
+    .then(() => {
+      return db.query(`
       CREATE TABLE users (
         username VARCHAR PRIMARY KEY,
         name VARCHAR NOT NULL,
         avatar_url VARCHAR
       );`);
-
-      return Promise.all([topicsTablePromise, usersTablePromise]);
     })
     .then(() => {
       return db.query(`
@@ -63,8 +62,9 @@ const seed = ({ topicData, userData, articleData, commentData }) => {
         'INSERT INTO topics (slug, description) VALUES %L;',
         topicData.map(({ slug, description }) => [slug, description])
       );
-      const topicsPromise = db.query(insertTopicsQueryStr);
-
+      return db.query(insertTopicsQueryStr);
+    })
+    .then(() => {
       const insertUsersQueryStr = format(
         'INSERT INTO users ( username, name, avatar_url) VALUES %L;',
         userData.map(({ username, name, avatar_url }) => [
@@ -73,9 +73,7 @@ const seed = ({ topicData, userData, articleData, commentData }) => {
           avatar_url,
         ])
       );
-      const usersPromise = db.query(insertUsersQueryStr);
-
-      return Promise.all([topicsPromise, usersPromise]);
+      return db.query(insertUsersQueryStr);
     })
     .then(() => {
       const formattedArticleData = articleData.map(convertTimestampToDate);
@@ -114,6 +112,21 @@ const seed = ({ topicData, userData, articleData, commentData }) => {
       );
       return db.query(insertCommentsQueryStr);
     });
+};
+
+// One transaction, so if anything fails the old data stays as it was.
+const seed = async (data) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await createAndFill(client, data);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
 };
 
 module.exports = seed;
