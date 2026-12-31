@@ -1,10 +1,12 @@
 const { findIfArticleExists } = require("../app.models/articles.models");
 const {
+  changeComment,
   fetchCommentsByArticleId,
   insertComment,
   removeComment,
 } = require("../app.models/comments.models");
 const { fetchUser } = require("../app.models/users.models");
+const { checkVoteChange } = require("../utils/validate");
 
 exports.getCommentsByArticleId = (req, res, next) => {
   const { article_id } = req.params;
@@ -24,7 +26,7 @@ exports.getCommentsByArticleId = (req, res, next) => {
 exports.postComment = (req, res, next) => {
   const { body, username } = req.body;
   const { article_id } = req.params;
-  if (typeof body !== "string" || typeof username !== "string") {
+  if (typeof body !== "string" || !body.trim() || typeof username !== "string") {
     next({ status: 400, msg: "Bad request" });
   } else {
     const articleQuery = findIfArticleExists(article_id);
@@ -52,4 +54,14 @@ exports.deleteComment = (req, res, next) => {
     .catch((err) => {
       next(err);
     });
+};
+
+exports.patchComment = async (req, res, next) => {
+  try {
+    const { inc_votes } = req.body;
+    checkVoteChange(inc_votes);
+    res.status(200).send({ comment: await changeComment(inc_votes, req.params.comment_id) });
+  } catch (err) {
+    next(err);
+  }
 };

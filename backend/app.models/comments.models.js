@@ -1,4 +1,3 @@
-const format = require("pg-format");
 const db = require("../db/connection");
 
 exports.fetchCommentsByArticleId = (article_id) => {
@@ -16,16 +15,20 @@ exports.fetchCommentsByArticleId = (article_id) => {
 };
 
 exports.insertComment = (article_id, body, username) => {
-  const created_at = new Date(Date.now());
-  let votes = 0;
-  const comment = [body, votes, username, article_id, created_at];
-  const sqlQuery = format(
-    `INSERT INTO comments (body, votes, author, article_id, created_at) VALUES %L RETURNING *`,
-    [comment]
-  );
-  return db.query(sqlQuery).then(({ rows }) => {
-    return rows[0];
-  });
+  return db
+    .query("INSERT INTO comments (article_id, body, author) VALUES ($1, $2, $3) RETURNING *", [
+      article_id,
+      body,
+      username,
+    ])
+    .then(({ rows }) => rows[0])
+    .catch((err) => {
+      // The article was deleted while the comment was being sent.
+      if (err.constraint === "comments_article_id_fkey") {
+        throw { status: 404, msg: `No article found for article: ${article_id}` };
+      }
+      throw err;
+    });
 };
 
 exports.removeComment = (comment_id) => {
@@ -41,4 +44,13 @@ exports.removeComment = (comment_id) => {
         });
       }
     });
+};
+
+exports.changeComment = async (inc_votes, comment_id) => {
+  const { rows } = await db.query(
+    "UPDATE comments SET votes = votes + $1 WHERE comment_id = $2 RETURNING *",
+    [inc_votes, comment_id]
+  );
+  if (!rows.length) throw { status: 404, msg: `Not found comment by the id of: ${comment_id}` };
+  return rows[0];
 };

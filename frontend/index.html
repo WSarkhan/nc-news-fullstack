@@ -2,9 +2,25 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NC-News</title>
+    <meta name="description" content="Read, sort, vote on and discuss articles about coding, football and cooking." />
+    <title>NC News</title>
+    <script>
+      // Set the theme before the page is drawn. src/hooks/useTheme.js takes over from here.
+      (function () {
+        var theme = null;
+        try {
+          theme = localStorage.getItem("nc-news-theme");
+        } catch {
+          // Storage is unavailable, so follow the device.
+        }
+        if (theme !== "light" && theme !== "dark") {
+          theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

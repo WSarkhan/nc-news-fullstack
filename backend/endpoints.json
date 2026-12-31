@@ -5,13 +5,22 @@
   "GET /api/topics": {
     "description": "serves an array of all topics",
     "queries": [],
-    "exampleResponse": {
-      "topics": [{ "slug": "football", "description": "Footie!" }]
-    }
+    "exampleResponse": [
+      {
+        "slug": "football",
+        "description": "Footie!"
+      }
+    ]
   },
   "GET /api/articles": {
-    "description": "serves an array of all articles",
-    "queries": ["author", "topic", "sort_by", "order"],
+    "description": "serves an array of articles, all of them unless limit is given, and the total number",
+    "queries": [
+      "topic",
+      "sort_by",
+      "order",
+      "limit",
+      "p"
+    ],
     "exampleResponse": {
       "articles": [
         {
@@ -22,60 +31,137 @@
           "created_at": "2020-01-07T14:08:00.000Z",
           "votes": 0,
           "article_img_url": "https://images.pexels.com/photos/158651/news-newsletter-newspaper-information-158651.jpeg?w=700&h=700",
-          "comment_count": 0
+          "comment_count": 0,
+          "preview": "I was hungry."
         }
-      ]
+      ],
+      "total_count": 13
     }
   },
   "GET /api/articles/:article_id": {
     "description": "Responds with a single article object by article Id",
     "queries": [],
-    "exampleResponse": [
-      {
+    "exampleResponse": {
+      "article": {
         "article_id": 1,
         "title": "Living in the shadow of a great man",
         "topic": "mitch",
         "author": "butter_bridge",
         "body": "I find this existence challenging",
-        "created_at": "2020-07-09T20:11:00.000Z",
+        "created_at": "2020-07-09T21:11:00.000Z",
         "votes": 100,
-        "article_img_url": "https://images.pexels.com/photos/158651/news-newsletter-newspaper-information-158651.jpeg?w=700&h=700"
+        "article_img_url": "https://images.pexels.com/photos/158651/news-newsletter-newspaper-information-158651.jpeg?w=700&h=700",
+        "comment_count": 11
       }
-    ]
+    }
   },
-  "GET /api/articles/:arcicle_id/comments": {
+  "GET /api/articles/:article_id/comments": {
     "description": "Responds with an array of all comments associated with the given article_id ",
-    "queries": ["article_id"],
-    "exampleResponse": [
-      {
-        "comment_id": 2,
-        "body": "The beautiful thing about treasure is that it exists. Got to find out what kind of sheets these are; not cotton, not rayon, silky.",
-        "article_id": 1,
-        "author": "butter_bridge",
-        "votes": 14,
-        "created_at": "2020-10-31T03:03:00.000Z"
-      }
-    ]
+    "queries": [],
+    "exampleResponse": {
+      "comments": [
+        {
+          "comment_id": 2,
+          "body": "The beautiful thing about treasure is that it exists. Got to find out what kind of sheets these are; not cotton, not rayon, silky.",
+          "article_id": 1,
+          "author": "butter_bridge",
+          "votes": 14,
+          "created_at": "2020-10-31T03:03:00.000Z"
+        }
+      ]
+    }
   },
-  "POST /api/articles/:arcicle_id/comments": {
-    "description": "Responds with the updated comment",
-    "queries": ["article_id"],
-    "exampleResponse": [
-      {
+  "POST /api/articles/:article_id/comments": {
+    "description": "Adds a comment and responds with it",
+    "queries": [],
+    "exampleResponse": {
+      "comment": {
         "comment_id": 19,
         "body": "Test",
         "article_id": 1,
         "author": "butter_bridge",
-        "votes": 14,
+        "votes": 0,
         "created_at": "2020-10-31T03:03:00.000Z"
       }
-    ]
+    },
+    "exampleRequest": {
+      "username": "butter_bridge",
+      "body": "Test"
+    }
   },
   "PATCH /api/articles/:article_id": {
-    "description": "Responds with an array that has been changed to add votes ",
-    "queries": ["article_id"],
-    "exampleResponse": [
-      {
+    "description": "Changes an article's votes by inc_votes, a whole number from -100 to 100, and responds with the article",
+    "queries": [],
+    "exampleResponse": {
+      "article": {
+        "article_id": 1,
+        "title": "Living in the shadow of a great man",
+        "topic": "mitch",
+        "author": "butter_bridge",
+        "body": "I find this existence challenging",
+        "created_at": "2020-07-09T21:11:00.000Z",
+        "votes": 101,
+        "article_img_url": "https://images.pexels.com/photos/158651/news-newsletter-newspaper-information-158651.jpeg?w=700&h=700",
+        "comment_count": 11
+      }
+    },
+    "exampleRequest": {
+      "inc_votes": 1
+    }
+  },
+  "DELETE /api/comments/:comment_id": {
+    "description": "Responds with a 204 with no content",
+    "queries": []
+  },
+  "GET /api/users": {
+    "description": "Responds with an array of objects users",
+    "queries": [],
+    "exampleResponse": {
+      "users": [
+        {
+          "username": "lurker",
+          "name": "do_nothing",
+          "avatar_url": "https://www.golenbock.com/wp-content/uploads/2015/01/placeholder-user.png"
+        }
+      ]
+    }
+  },
+  "POST /api/articles": {
+    "description": "Adds an article and responds with it. article_img_url is optional",
+    "queries": [],
+    "exampleRequest": {
+      "author": "butter_bridge",
+      "title": "Living in the shadow of a great man",
+      "body": "I find this existence challenging",
+      "topic": "mitch",
+      "article_img_url": "https://images.pexels.com/photos/158651/news-newsletter-newspaper-information-158651.jpeg?w=700&h=700"
+    },
+    "exampleResponse": {
+      "article": {
+        "article_id": 1,
+        "title": "Living in the shadow of a great man",
+        "topic": "mitch",
+        "author": "butter_bridge",
+        "body": "I find this existence challenging",
+        "created_at": "2020-07-09T21:11:00.000Z",
+        "votes": 0,
+        "article_img_url": "https://images.pexels.com/photos/158651/news-newsletter-newspaper-information-158651.jpeg?w=700&h=700",
+        "comment_count": 0
+      }
+    }
+  },
+  "DELETE /api/articles/:article_id": {
+    "description": "Deletes an article and its comments. Responds with a 204 with no content",
+    "queries": []
+  },
+  "PATCH /api/comments/:comment_id": {
+    "description": "Changes a comment's votes by inc_votes, a whole number from -100 to 100, and responds with the comment",
+    "queries": [],
+    "exampleRequest": {
+      "inc_votes": 1
+    },
+    "exampleResponse": {
+      "comment": {
         "comment_id": 2,
         "body": "The beautiful thing about treasure is that it exists. Got to find out what kind of sheets these are; not cotton, not rayon, silky.",
         "article_id": 1,
@@ -83,22 +169,6 @@
         "votes": 15,
         "created_at": "2020-10-31T03:03:00.000Z"
       }
-    ]
-  },
-  "DELETE /api/comments/:comment_id": {
-    "description": "Responds with a 204 with no content",
-    "queries": ["comment_id"],
-    "exampleResponse": []
-  },
-  "GET /api/users": {
-    "description": "Responds with an array of objects users",
-    "queries": [],
-    "exampleResponse": [
-      {
-        "username": "lurker",
-        "name": "do_nothing",
-        "avatar_url": "https://www.golenbock.com/wp-content/uploads/2015/01/placeholder-user.png"
-      }
-    ]
+    }
   }
 }

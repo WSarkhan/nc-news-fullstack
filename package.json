@@ -2,12 +2,15 @@
   "name": "nc-news",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
   "scripts": {
     "install:all": "npm install && npm install --prefix backend && npm install --prefix frontend",
     "dev": "concurrently -k -n api,web -c blue,green \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
     "setup-dbs": "npm run setup-dbs --prefix backend",
     "seed": "npm run seed --prefix backend",
-    "test": "npm test --prefix backend",
+    "test": "npm test --prefix backend && npm test --prefix frontend",
     "build": "npm run build --prefix frontend",
     "lint": "npm run lint --prefix frontend",
     "prepare": "husky install"
