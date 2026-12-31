@@ -13,11 +13,11 @@ export function Header() {
 
   return (
     <header className="border-b-4 border-topic transition-colors">
-      <Container className="flex flex-wrap items-center gap-x-10 pt-3">
+      <Container className="flex flex-wrap items-center gap-x-4 pt-3 lg:gap-x-10">
         <Wordmark />
         <TopicNav
           topics={topics ?? []}
-          className="order-last w-full justify-between md:order-none md:w-auto md:self-end"
+          className="order-last w-full justify-between lg:order-none lg:w-auto lg:self-end"
         />
         <div className="ml-auto flex items-center gap-1">
           <Button asChild variant="ghost" title="Write an article">
