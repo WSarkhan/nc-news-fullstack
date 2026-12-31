@@ -198,6 +198,92 @@ describe("app", () => {
           });
       });
     });
+    describe("GET /api/articles previews and pages", () => {
+      const getArticles = (query, status = 200) =>
+        request(app).get("/api/articles").query(query).expect(status).then(({ body }) => body);
+
+      test("Status 200: includes the start of each article, but not the whole body", async () => {
+        const { articles } = await getArticles({ sort_by: "article_id", order: "asc" });
+        expect(articles[0].preview).toBe("I find this existence challenging");
+        articles.forEach(({ preview }) => expect(preview.length).toBeLessThanOrEqual(240));
+      });
+      test("Status 200: says how many articles there are in total", async () => {
+        expect((await getArticles({})).total_count).toBe(13);
+        expect((await getArticles({ topic: "mitch", limit: 2 })).total_count).toBe(12);
+        expect((await getArticles({ topic: "paper" })).total_count).toBe(0);
+      });
+      test("Status 200: splits articles into pages with no gaps or repeats", async () => {
+        const pages = await Promise.all(
+          [1, 2, 3].map((p) => getArticles({ sort_by: "votes", limit: 5, p }))
+        );
+        expect(pages.map(({ articles }) => articles.length)).toEqual([5, 5, 3]);
+        const ids = pages.flatMap(({ articles }) => articles.map(({ article_id }) => article_id));
+        expect(new Set(ids).size).toBe(13);
+      });
+      test("Status 200: a page past the end is empty but keeps the total", async () => {
+        expect(await getArticles({ limit: 5, p: 99 })).toEqual({ articles: [], total_count: 13 });
+      });
+      test.each([
+        { limit: 0 }, { limit: -1 }, { limit: 101 }, { limit: "ten" }, { limit: "1; DROP TABLE comments" },
+        { limit: 1.5 }, { limit: ["1", "2"] }, { limit: 5, p: 0 }, { limit: 5, p: "x" }, { limit: 5, p: 99999999999 },
+      ])("Status 400: rejects %j", async (query) => {
+        expect(await getArticles(query, 400)).toEqual({ msg: "Bad request" });
+      });
+    });
+    describe("POST /api/articles", () => {
+      const article = { author: "lurker", title: "New story", body: "Some words", topic: "cats" };
+      const post = (body) => request(app).post("/api/articles").send(body);
+
+      test("Status 201: adds an article and responds with it", async () => {
+        const { body } = await post(article).expect(201);
+        expect(body.article).toMatchObject({ ...article, article_id: 14, votes: 0, comment_count: 0 });
+        expect(body.article.article_img_url).toMatch(/^https:/);
+        await request(app).get("/api/articles/14").expect(200);
+      });
+      test("Status 201: uses the picture it is given, and trims text", async () => {
+        const article_img_url = "https://example.com/cat.jpeg";
+        const { body } = await post({ ...article, title: "  New story ", article_img_url }).expect(201);
+        expect(body.article).toMatchObject({ title: "New story", article_img_url });
+      });
+      test.each([
+        { title: undefined }, { title: "  " }, { title: "a".repeat(151) }, { title: 5 }, { body: "" },
+        { topic: undefined }, { author: null }, { article_img_url: "javascript:alert(1)" },
+        { article_img_url: "not a url" }, { article_img_url: 5 }, { body: "null byte \u0000" },
+      ])("Status 400: rejects %j", (change) =>
+        post({ ...article, ...change }).expect(400, { msg: "Bad request" })
+      );
+      test("Status 404: when the author or topic doesn't exist", async () => {
+        await post({ ...article, author: "nobody" }).expect(404, { msg: "No user found by the name of nobody" });
+        await post({ ...article, topic: "dogs" }).expect(404, { msg: "Topic dogs not found" });
+      });
+    });
+    describe("DELETE /api/articles/:article_id", () => {
+      test("Status 204: deletes the article and its comments, and nothing else", async () => {
+        await request(app).delete("/api/articles/1").expect(204);
+        await request(app).get("/api/articles/1").expect(404);
+        const { rows } = await db.query("SELECT article_id FROM comments");
+        expect(rows.length).toBe(testData.commentData.length - 11);
+        expect(rows.every(({ article_id }) => article_id !== 1)).toBe(true);
+      });
+      test("Status 404 for a missing article, 400 for a bad id", async () => {
+        await request(app).delete("/api/articles/999").expect(404, { msg: "No article found for article: 999" });
+        await request(app).delete("/api/articles/cat").expect(400, { msg: "Bad request" });
+      });
+    });
+    describe("PATCH /api/comments/:comment_id", () => {
+      const patch = (id, body) => request(app).patch(`/api/comments/${id}`).send(body);
+
+      test("Status 200: changes the votes and responds with the comment", async () => {
+        const { body } = await patch(1, { inc_votes: -2 }).expect(200);
+        expect(body.comment).toMatchObject({ comment_id: 1, votes: 14, author: "butter_bridge" });
+      });
+      test("Status 404: when the comment doesn't exist", () =>
+        patch(999, { inc_votes: 1 }).expect(404, { msg: "Not found comment by the id of: 999" }));
+      test.each([[1, {}], [1, { inc_votes: "1" }], [1, { inc_votes: 101 }], ["cat", { inc_votes: 1 }]])(
+        "Status 400: rejects id %s with %j",
+        (id, body) => patch(id, body).expect(400, { msg: "Bad request" })
+      );
+    });
     describe("Bad input gets a 4xx answer, not a 500", () => {
       const expectBadRequest = (req) =>
         req.expect(400).then(({ body }) => {

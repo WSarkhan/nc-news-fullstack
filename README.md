@@ -73,11 +73,14 @@ All the tests also run before each commit.
 | `GET /api` | Describes every endpoint |
 | `GET /api/topics` | All topics |
 | `GET /api/users` | All users |
-| `GET /api/articles` | All articles, with `topic`, `sort_by` and `order` queries |
+| `GET /api/articles` | Articles, with `topic`, `sort_by`, `order`, `limit` and `p` (page) queries |
+| `POST /api/articles` | Adds an article |
 | `GET /api/articles/:article_id` | One article |
 | `PATCH /api/articles/:article_id` | Changes an article's votes |
+| `DELETE /api/articles/:article_id` | Deletes an article and its comments |
 | `GET /api/articles/:article_id/comments` | An article's comments, newest first |
 | `POST /api/articles/:article_id/comments` | Adds a comment |
+| `PATCH /api/comments/:comment_id` | Changes a comment's votes |
 | `DELETE /api/comments/:comment_id` | Deletes a comment |
 
 ## Deploy
