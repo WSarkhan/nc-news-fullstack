@@ -3,7 +3,7 @@
 A news site where you can browse articles by topic, sort them, vote, and post or delete comments.
 
 - `backend/`: REST API built with Node.js, Express and PostgreSQL, developed test-first with Jest and Supertest
-- `frontend/`: React app built with Vite, Axios and plain CSS, for phones and desktops
+- `frontend/`: React app built with Vite and plain CSS, for phones and desktops
 
 This repo combines two earlier projects, BE-NC-News and FE-NC-News, with their full commit history.
 

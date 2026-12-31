@@ -17,7 +17,7 @@ const {
   postComment,
   deleteComment,
 } = require("./app.controllers/comments.controllers");
-const { getUsers } = require("./app.controllers/users.controlles");
+const { getUsers } = require("./app.controllers/users.controllers");
 
 const app = express();
 

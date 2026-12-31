@@ -1,4 +1,3 @@
-const { getTopics } = require("../app.controllers/topics.controllers");
 const db = require("../db/connection");
 const { fetchTopics } = require("./topics.models");
 
