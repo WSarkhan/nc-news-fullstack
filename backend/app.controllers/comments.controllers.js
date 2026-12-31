@@ -10,12 +10,11 @@ const { checkVoteChange } = require("../utils/validate");
 
 exports.getCommentsByArticleId = (req, res, next) => {
   const { article_id } = req.params;
-  const articleQuery = findIfArticleExists(article_id);
-  const fetchQuery = fetchCommentsByArticleId(article_id);
 
-  Promise.all([fetchQuery, articleQuery])
-    .then((response) => {
-      const comments = response[0];
+  // One after the other, so a missing article always gets the same answer.
+  findIfArticleExists(article_id)
+    .then(() => fetchCommentsByArticleId(article_id))
+    .then((comments) => {
       res.status(200).send({ comments });
     })
     .catch((err) => {

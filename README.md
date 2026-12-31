@@ -68,7 +68,7 @@ You need Node.js 22.22.2+, 24.15+ or 26+, and a running PostgreSQL server that y
 | `npm run lint` | Lints the frontend |
 | `npm run seed` | Resets the development database to the sample data |
 
-All the tests also run before each commit.
+All the tests also run before each commit, and on GitHub for every pull request, along with the lint and build.
 
 ## API
 

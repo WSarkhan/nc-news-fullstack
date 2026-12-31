@@ -535,6 +535,20 @@ describe("app", () => {
             );
           });
       });
+      test("Status 404: blames the missing article, even when checking for it is slow", async () => {
+        const client = await db.connect();
+        try {
+          await client.query("BEGIN");
+          await client.query("LOCK TABLE articles");
+          const response = request(app).get("/api/articles/999/comments").then((res) => res);
+          await Promise.race([response, new Promise((resolve) => setTimeout(resolve, 200))]);
+          await client.query("COMMIT");
+          expect((await response).body.msg).toBe("No article found for article: 999");
+        } finally {
+          await client.query("ROLLBACK");
+          client.release();
+        }
+      });
       test("Status 404: Should respond with an error message when given a valid id but no article exists yet", () => {
         article_id = 999;
         return request(app)
